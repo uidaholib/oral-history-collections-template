@@ -60,7 +60,7 @@ Olympia, WA <br>March 2015
 
 ~~~~
 
-*Sam Schrager* grew up in Troy, N.Y., came west to go to Reed College in Portland, and in 1972 drifted to Troy, Idaho with his wife Laura. The oral history project inspired him to study folklore at the University of Pennsylvania. After that, he did a study of trial lawyers for the Smithsonian, which resulted in a book, ***The Trial Lawyer's Art***. He's been a faculty member at The Evergreen State College since 1988, teaching American studies and ethnography, always with a good dose of oral history interviewing. He and Laura have three grown children and live on Eld Inlet, near Olympia, WA.*
+*Sam Schrager* grew up in Troy, N.Y., came west to go to Reed College in Portland, and in 1972 drifted to Troy, Idaho with his wife Laura. The oral history project inspired him to study folklore at the University of Pennsylvania. After that, he did a study of trial lawyers for the Smithsonian, which resulted in a book, ***The Trial Lawyer's Art***. He's been a faculty member at The Evergreen State College since 1988, teaching American studies and ethnography, always with a good dose of oral history interviewing. He and Laura have three grown children and live on Eld Inlet, near Olympia, WA.
 
 ------
 ------
@@ -120,7 +120,7 @@ The 2015 edition of LCOH was led by Devin Becker, with digital projection manage
 Student Assistants and Interns Nate Sirdofsky, Elisabeth (Izzy) Martin, Elizabeth Biancosino, and Katrina Burch contributed to the project. The website used [OHMS viewer](https://www.oralhistoryonline.org/) to present transcripts synchronized with audio recordings.
 
 The 2026 edition was led by Devin Becker, with Andrew Weymouth leading a complete reprocessing of the audio to create improved transcriptions and subject tagging.
-The website migrated to using [Oral History as Data](https://oralhistoryasdata.github.io/) to present the transcripts, providing engaging ways to explore the text and topics.
+The website migrated to using [Oral History as Data](https://oralhistoryasdata.github.io/) to present the transcripts and provide engaging ways to explore the text and topics.
 Because many legacy transcripts did not always align with their corresponding recordings, and digitized versions were vulnerable to inaccuracies from handwritten annotations and print quality, all recordings were transcribed once more directly from the audio recordings.
 Transcripts were processed using a workflow developed in house and copyedited by Maryelizabeth Koepele, Jack Kredell, and Andrew Weymouth.
 
