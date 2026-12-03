@@ -22,7 +22,7 @@ layout: default
     </div>
   </div>
 
-  <!-- Photo Grid Background (decorative, after title for a11y) -->
+  <!-- Photo Grid Background (decorative only, no links or hover info) -->
   <div class="photo-grid-container" aria-hidden="true">
     <div class="photo-grid">
       {% for person in random_people %}
@@ -30,11 +30,6 @@ layout: default
           <img src="{{ person.image_thumb }}" 
                alt="" 
                loading="lazy">
-          <div class="photo-info-overlay">
-            <a href="{{ '/people/' | append: person.objectid | append: '.html' | relative_url }}" class="photo-info-name" tabindex="-1">{{ person.title }}</a>
-            {% if person.birth_year %}<span class="photo-info-year">(b. {{ person.birth_year }})</span>{% endif %}
-            {% if person.occupation %}<span class="photo-info-occupation">{{ person.occupation }}</span>{% endif %}
-          </div>
         </div>
       {% endfor %}
     </div>
