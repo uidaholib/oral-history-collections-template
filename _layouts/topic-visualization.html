@@ -26,7 +26,7 @@ custom-foot: js/topic-viz-js.html
 
   <div class="d-print-none">
     {% unless site.data.theme.as-data == false %}
-      {% include transcript/filters-data-download-modal.html %}
+    <a class="btn btn-primary float-md-end" href="#data-access">As Data</a>
     {% endunless %}
     {{ content }}
   </div>
@@ -94,6 +94,59 @@ custom-foot: js/topic-viz-js.html
 
 <div class="container mb-5 d-print-none">
   <hr class="mb-4">
-  <h3>Data Access</h3>
-  {% include transcript/download-json-button.html %}
+  <h3 id="data-access">Data Access</h3>
+
+  <div class="card my-3">
+    <div class="card-body">
+      <h2 class="card-title h4">Transcripts as JSON</h2>
+      <p class="card-text">Access structured transcript data in JSON format for research, analysis, or integration with other applications.</p>
+      <a class="btn btn-outline-primary" href="{{ '/assets/data/transcript-collection.json' | relative_url }}" download>Complete Transcript Collection (JSON)</a>
+      {%- if site.data.theme.json-generation %}
+      <p class="card-text small text-muted mt-2 mb-0">To download a single interview's transcript as JSON, use the "Download JSON" button on that interview's page.</p>
+      {%- endif %}
+    </div>
+  </div>
+  <div class="card my-3">
+      <div class="card-body">
+          <h2 class="card-title h4">Filters Facets</h2>
+          <p class="card-text">List of unique values included as tags in transcript files and their counts. This is useful for understanding content and distribution of the tags.</p>
+          <a href="{{ '/assets/data/filter-facets.json' | relative_url }}" class="btn btn-outline-primary" download>Filter Facets JSON</a>
+      </div>
+  </div>
+
+<script type="application/ld+json">
+{
+    "@context":"https://schema.org/",
+    "@type":"Dataset",
+    "name":"{{ site.title | escape }} Data",
+    "description":"Filters / Subject Code  data derived from {{ site.title | escape }}. {{ site.description | escape }}",
+    {% if site.keywords %}"keywords": {% assign keywords = site.keywords | split: ';' %} {{ keywords | jsonify }},{% endif %}
+    "url":"{{ page.url | absolute_url }}",
+    "license" : "https://creativecommons.org/publicdomain/zero/1.0/",
+    "creator": [
+        {
+            "@type": "Organization",
+            "sameAs": "{{ site.organization-link }}",
+            "name": "{{ site.organization-name | escape }}"
+        }
+    ],
+    "hasPart" : [
+        {
+            "@type": "Dataset",
+            "name": "{{ site.title | escape }} Metadata Facets",
+            "description": "Unique values and counts of filters / subject codes assigned to sections of the oral history and/or interview transcripts.",
+            "license" : "https://creativecommons.org/publicdomain/zero/1.0/",
+            "distribution":[
+                {
+                    "@type":"DataDownload",
+                    "encodingFormat":"JSON",
+                    "contentUrl":"{{ '/assets/data/facets.json' | absolute_url }}"
+                }
+            ]      
+        }
+    ]
+}
+</script>
+
+
 </div>
