@@ -2,12 +2,11 @@
 
     Navbar search box.
 
-    Form set up to point at the Browse page using the browse-facets layout.
+    Form points at the passage search page (/search/, layout passage-search).
     To use, in _includes/collection-nav.html (or collection-side-nav.html) replace the "nav-search-lunr.html" include with "nav-search-browse.html".
     On the Browse page itself, the search is applied in place without reloading the page.
 
 {%- endcomment -%}
-<form role="search" aria-label="Site search" id="nav-search" action="{{ '/browse.html' | relative_url }}">
+<form role="search" aria-label="Site search" id="nav-search" action="{{ '/search/' | relative_url }}">
     <input id="nav-search-box" class="form-control" type="search" placeholder="Search" aria-label="Search collection items" name="q">
-    <input type="hidden" name="type" value="all">
 </form>
