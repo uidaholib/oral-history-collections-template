@@ -1,12 +1,10 @@
 display_name,stub,dropdown_parent,description
 Home,/,,
 Browse,/browse.html,,
+Search,/search/,,
 Topics,,,
-Topic Tree,/subject-map.html,Topics,Open a category to see its terms and passages
-Subject List,/subject-list.html,Topics,Every term A–Z with definitions
-Subject Index,/subject-index.html,Topics,"People, places and things mentioned, with every passage"
-Topic Word Cloud,/subjects.html,Topics,The most common topics at a glance
-Topic Visualization,/topic-visualization.html,Topics,See where a topic comes up across the interviews
+Topics and Terms,/subject-index.html,Topics,"Every person, place and thing named, with every passage"
+Themes,/topic-visualization.html,Topics,See where a theme comes up across the interviews
 Places,/locations.html,,
 Map,/map.html,,
 Timeline,/timeline.html,,
