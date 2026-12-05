@@ -32,9 +32,9 @@
     head: document.getElementById('ps-results-head'), heading: document.getElementById('ps-results-heading'), sort: document.getElementById('ps-sort'),
     out: document.getElementById('ps-results'), more: document.getElementById('ps-more'), msg: document.getElementById('ps-msg'), count: document.getElementById('ps-filter-count')
   };
-  // size: values shown before "Show all". Topics and Terms = the most-used Subject Index terms.
+  // size: values shown before "Show all". Index (Topics and Terms) = the most-used Subject Index terms.
   var FACETS = [
-    { key: 'term', label: 'Topics and Terms', plural: 'topics and terms', open: true, size: 10 },
+    { key: 'term', label: 'Index (Topics and Terms)', plural: 'topics and terms', open: true, size: 10 },
     { key: 'theme', label: 'Theme', plural: 'themes', open: true, size: 99 },
     { key: 'interview', label: 'Interview', plural: 'interviews', open: true, size: 8 }
   ];
@@ -196,19 +196,19 @@
     if (my !== run || !r) return;
     if (!r.results.length) { sec.remove(); return; }
     sec.querySelector('.ps-count').textContent = plural(r.results.length, 'passage');
-    var first = await Promise.all(r.results.slice(0, SHOWN).map(function (x) { return x.data(); }));
+    // passages read in the order they come in the interview, not by relevance, so all of the group's are loaded to sort them
+    var all = await Promise.all(r.results.map(function (x) { return x.data(); }));
     if (my !== run) return;
+    all.sort(function (a, b) { return (+(a.meta || {}).row || 0) - (+(b.meta || {}).row || 0); });
+    var first = all.slice(0, SHOWN);
     var m0 = first[0].meta || {};
     if (m0.interview) sec.querySelector('.ps-title').innerHTML = '<a href="' + esc(base + 'items/' + m0.interview + '.html' + (cur.q ? '?q=' + encodeURIComponent(cur.q) : '')) + '">' + esc(g.title) + '</a>' + (m0.year ? ' <span class="ps-n">' + esc(m0.year) + '</span>' : '');
     ul.innerHTML = first.map(passageHtml).join('');
-    if (r.results.length > SHOWN) {
+    if (all.length > SHOWN) {
       var btn = document.createElement('button');
-      btn.type = 'button'; btn.className = 'btn btn-sm btn-outline-primary'; btn.textContent = 'Show all ' + r.results.length + ' passages';
-      btn.addEventListener('click', async function () {
-        btn.disabled = true;
-        var rest = await Promise.all(r.results.slice(SHOWN).map(function (x) { return x.data(); }));
-        if (my !== run) return;
-        var n = ul.children.length; ul.insertAdjacentHTML('beforeend', rest.map(passageHtml).join('')); btn.remove();
+      btn.type = 'button'; btn.className = 'btn btn-sm btn-outline-primary'; btn.textContent = 'Show all ' + all.length + ' passages';
+      btn.addEventListener('click', function () {
+        var n = ul.children.length; ul.insertAdjacentHTML('beforeend', all.slice(SHOWN).map(passageHtml).join('')); btn.remove();
         var a = ul.children[n] && ul.children[n].querySelector('a'); if (a) a.focus();
       });
       foot.appendChild(btn);
