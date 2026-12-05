@@ -1,12 +1,13 @@
 display_name,stub,dropdown_parent,description
 Home,/,,
-Browse,/browse.html,,
-Search,/search/,,
-Topics,,,
-Topics and Terms,/subject-index.html,Topics,"Every person, place and thing named, with every passage"
-Themes,/topic-visualization.html,Topics,See where a theme comes up across the interviews
-Places,/locations.html,,
+Browse Collection
+Browse All Items,/browse.html,Browse Collection,See interviews and materials
+Subjects,/subjects.html,Browse Collection,The most common subjects at a glance
+Places,/locations.html,Browse Collection,The most commonly mentioned locations
+Search Transcripts,
+Full Text Search,/search/,Search Transcripts,Search the entire collection
+Themes,/themes.html,Search Transcripts,See where a theme comes up across the interviews
+Index (Topics and Terms),/subject-index.html,Search Transcripts,"Every person, place and thing named, with every passage"
 Map,/map.html,,
-Timeline,/timeline.html,,
 Data,/data.html,,
 About,/about.html,,

@@ -24,7 +24,7 @@ end
 #   rake search_index            # build if anything changed
 #   rake search_index FORCE=1    # rebuild regardless
 #
-# It reads the subject index from a built _site (for the "Topics and Terms" filter),
+# It reads the subject index from a built _site (for the "Index (Topics and Terms)" filter),
 # so a site build is run first if _site is missing.
 ###############################################################################
 

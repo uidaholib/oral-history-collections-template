@@ -31,7 +31,7 @@ _site/assets/data/       │   build_search_index.rb ──┤
 4. The builder also writes `_site/pagefind/context/<id>.json` for every interview: all its rows as `[speaker, time, text]`. Nothing on the current search page loads them. They are there for showing the lines around a passage.
 5. **The search page** (`pages/search.md`, layout `_layouts/passage-search.html`, script `_includes/js/passage-search-js.html`) loads only the parts of the index a query needs, and draws the sidebar, active-filter chips and results. The URL holds the state (`?q=`, `?theme=`, `?term=`, `?interview=`, `?sort=`), so searches can be linked to.
 
-### Where "Topics and Terms" comes from
+### Where "Index (Topics and Terms)" comes from
 
 The `term` filter is the [Subject Index](../_plugins/subject_index.rb). That plugin decides which passages belong to a term (the transcript's `terms` column, aliases, exclusions, and a text fallback) and writes its results into `_site`. The index builder reads that output, so the term matching lives in one place. If `_site` has no subject index yet, the index still builds, just without the term filter.
 
@@ -105,6 +105,6 @@ Layout, style and script edits (the search page itself) need no index rebuild.
 
 - **"Search is not available here. Build the search index first."** `_site/pagefind/pagefind.js` is missing. Run `rake search_index`.
 - **"No pagefind binary found."** Run `bundle install`, or install Pagefind and set `PAGEFIND_BIN` / `PATH` as above.
-- **No "Topics and Terms" filter.** The index was built without a built site. Run `bundle exec jekyll build`, then `rake search_index FORCE=1`.
+- **No "Index (Topics and Terms)" filter.** The index was built without a built site. Run `bundle exec jekyll build`, then `rake search_index FORCE=1`.
 - **The index folder is huge or the build is slow.** Delete any old `./pagefind/` folder in the repo root. It is ignored now, but old copies can be hundreds of MB. The builder empties `_site/pagefind` itself before each build.
 - **A term filter returns the wrong passages.** Check the `terms` column of the transcript rows involved. The filter returns exactly the rows tagged with that term.
