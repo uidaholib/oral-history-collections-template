@@ -14,11 +14,14 @@ banner: false
       {% if site.tagline %}
         <p class="lead overlay-tagline">{{ site.tagline }}</p>
       {% endif %}
-      <div class="overlay-buttons">
+      <div class="overlay-buttons mb-5">
         <a href="{{ '/browse.html' | relative_url }}" class="btn btn-lg btn-clearwater me-2 mb-2">Meet the Narrators</a>
         <a href="{{ '/topic-tree.html' | relative_url }}" class="btn btn-lg btn-secondary me-2 mb-2">Follow a Topic</a>
         <a href="{{ '/about.html' | relative_url }}" class="btn btn-lg btn-outline-light me-2 mb-2">Learn More</a>
-        <p class="mt-2 mb-0"><a href="{{ '/how-to-use.html' | relative_url }}" class="btn btn-sm btn-link text-white">How to Use This Website</a></p>
+      </div>
+      <div class="overlay-intro">
+        <p>Latah County was an exhilarating place to live at the beginning of the twentieth century. Residents of the county contended with <a href="browse.html?type=transcript&subject=animals">wild animals</a>, <a href="browse.html?type=transcript&subject=lynching">mob actions</a>, <a href="browse.html?type=transcript&subject=Great Depression">economic upheaval</a>, <a href="browse.html?type=transcript&subject=murders">revenge murders</a>, <a href="browse.html?type=transcript&subject=iww">union struggles</a>, <a href="browse.html?type=transcript&subject=accidents">mining and logging accidents</a>, and various other challenges in settling and inhabiting an area that had already long been inhabited by many <a href="browse.html?type=transcript&subject=Native Americans">Native Americans</a> who called the place home.</p>
+        <p>We present here digitized audio recordings together with their indexes and transcripts for over 300 detailed recollections of life during that time. These oral histories were first conducted and collected in the mid-1970s by the Latah County Historical Society. For more on the collection, read <a href="{{ '/about.html' | relative_url }}#introduction">Sam Schrager's 2015 introduction</a> and his <a href="{{ '/about.html' | relative_url }}#original-foreword">original 1977 foreword</a>, or browse the original <a href="https://objects.lib.uidaho.edu/lcoh/GuidetoLatahCountyOralHistoryProject.pdf">Guide to the Latah County, Idaho Oral History Collection</a> (PDF).</p>
       </div>
     </div>
   </div>
@@ -45,20 +48,4 @@ banner: false
          src="https://www.lib.uidaho.edu/media/digital/liblogo_transparent.png"
          style="height: 55px;">
   </a>
-</div>
-
-<!-- Page Content Below Grid -->
-<div class="container mt-5">
-  <div class="row">
-    <div class="col-md-10 offset-md-1">
-        <div class="row">
-            <div class="col-md">
-                <p>Latah County was an exhilarating place to live at the beginning of the twentieth century. Residents of the county contended with <a href="browse.html?type=transcript&subject=animals" >wild animals</a>, <a href="browse.html?type=transcript&subject=lynching" >mob actions</a>, <a href="browse.html?type=transcript&subject=Great Depression" >economic upheaval</a>, <a href="browse.html?type=transcript&subject=murders" >revenge murders</a>, <a href="browse.html?type=transcript&subject=iww" >union struggles</a>, <a href="browse.html?type=transcript&subject=accidents" >mining and logging accidents</a>, and various other challenges in settling and inhabiting an area that had already long been inhabited by many <a href="browse.html?type=transcript&subject=Native Americans" >Native Americans</a> who called the place home.</p>
-            </div>
-            <div class="col-md">
-                <p>We present here digitized audio recordings together with their indexes and transcripts for over 300 detailed recollections of life during that time. These oral histories were first conducted and collected in the mid-1970s by the Latah County Historical Society. For more on the collection, read <a href="{{ '/about.html' | relative_url }}#introduction">Sam Schrager's 2015 introduction</a> and his <a href="{{ '/about.html' | relative_url }}#original-foreword">original 1977 foreword</a>, or browse the original <a href="https://objects.lib.uidaho.edu/lcoh/GuidetoLatahCountyOralHistoryProject.pdf">Guide to the Latah County, Idaho Oral History Collection</a> (PDF).</p>
-            </div>
-        </div>
-    </div>
-  </div>
 </div>
