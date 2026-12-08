@@ -19,3 +19,6 @@ Gemfile.lock
 objects/
 
 .venv
+# Passage search index, built by `rake search_index` straight into _site/pagefind
+pagefind/
+.cache/
