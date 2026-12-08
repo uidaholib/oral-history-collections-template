@@ -43,8 +43,9 @@ $theme-link-color: {{ site.data.theme.link-color | default: "#00AEC7" }};
 /* pull in OHD styles */
 @use "ohd"; 
 
-/* page components: subject map / topic index, topic visualization */
-@use "subject-map";
+/* page components: topic tree / topic index, topic visualization */
+@use "topic-tree";
+@use "topic-index";
 @use "topic-viz";
 
 /* pull in custom styles to override everything else */

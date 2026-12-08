@@ -1,0 +1,14 @@
+---
+# Topic List (old A-Z page) layout
+# A-Z listing of every term in _data/subject-map.csv, a companion to the
+# Topic Tree tree. Selecting a term opens the same passage modal as the tree.
+# Definitions come from the inline "Term: definition" syntax in the CSV, or
+# else from _data/topic-list.csv (tag, term, definition).
+layout: page-narrow
+---
+
+{{ content }}
+
+{% include topic-list-old/list.html %}
+{% include topic-tree/modal.html %}
+{% include js/topic-list-old-js.html %}

@@ -1,18 +1,29 @@
 # frozen_string_literal: true
 
 #
-# Subject Map index generator
+# Topic Index generator
 #
-# Reads the tag/term list in _data/subject-map.csv and every transcript in
+# Feeds /topic-index.html (layout: topic-index) and the "In this interview" list on
+# interview pages. Reads the subjects in _data/topic-index.csv and every transcript in
 # _data/transcripts/, then at build time:
 #
-#   1. writes one JSON file per tag to assets/data/subject-map/<tag-slug>.json,
-#      holding every tagged passage for that tag's terms (with five words of
-#      context either side) plus the interview titles from the metadata CSV;
-#   2. exposes site.data.subject_map (tags, terms, passage counts) so the
-#      Liquid tree on /topic-tree.html can render without any JavaScript.
+#   1. writes one JSON file per category to <output>/<category-slug>.json, holding every
+#      passage for that category's subjects (with the words around the subject) plus the
+#      interview titles from the metadata CSV;
+#   2. writes one JSON file per interview to <output>/interviews/<objectid>.json, listing
+#      the subjects that come up in it and the lines where they do;
+#   3. exposes site.data.topic_index (categories, subjects, counts, "see also") so the
+#      page can list everything without JavaScript, and site.data.topic_index_interviews
+#      (objectid => number of subjects) so an interview page knows whether to offer its list.
 #
-# _data/subject-map.csv columns: domain, tag, group, terms (a description column is optional and unused).
+# With no _data/topic-index.csv the plugin does nothing and the pages show nothing.
+# tools/transcript-prep/ builds the CSV and the transcripts' terms column; the matching
+# rules below are mirrored in its js/concepts.js.
+#
+# Each row of the CSV is a category ("tag") and its subjects ("terms"), so "tag" here is
+# not a topic tag from filters.csv.
+#
+# _data/topic-index.csv columns: domain, tag, group, terms (a description column is optional and unused).
 # "domain" is optional; it groups tags under Culture, Labor ... (several with " | ").
 # "group" is optional; nest sections with " > ", e.g. "Animals > Birds".
 #
@@ -21,16 +32,18 @@
 # "terms" column fall back to a word-boundary text search, which is slower.
 #
 # Optional settings in _data/theme.yml (defaults shown):
-#   subject-map-data: subject-map
-#   subject-map-transcripts: transcripts
-#   subject-map-speaker-field: speaker
-#   subject-map-timestamp-field: timestamp
-#   subject-map-words-field: words
-#   subject-map-terms-field: terms
-#   subject-map-context-words: 5
-#   subject-map-output: assets/data/subject-map
-#   subject-map-item-path: people   (folder of interview pages; auto-detected from page_gen)
-#   subject-map-match: auto         (auto | tagged | text | both, see plan_matching)
+#   topic-index-data: topic-index
+#   topic-index-transcripts: transcripts
+#   topic-index-definitions: topic-list   (tag, term, definition CSV; see apply_definitions)
+#   topic-index-speaker-field: speaker
+#   topic-index-timestamp-field: timestamp
+#   topic-index-words-field: words
+#   topic-index-terms-field: terms
+#   topic-index-context-words: 25       (words shown either side of the subject in a passage)
+#   topic-index-related: 6              (how many "see also" subjects to list, 0 for none)
+#   topic-index-output: assets/data/topic-index
+#   topic-index-item-path: people   (folder of interview pages; auto-detected from page_gen)
+#   topic-index-match: auto         (auto | tagged | text | both, see plan_matching)
 #
 # A folded term gathers several names under one entry:
 #   "Ku Klux Klan = Klan"   or   "Indigenous = Camas Prairie | Coos | Nez Perce"
@@ -49,9 +62,10 @@
 #
 
 require 'json'
+require 'cgi'
 require 'fileutils'
 
-module SubjectMap
+module TopicIndex
   # Order of the values in each passage array written to the JSON files.
   FIELDS = %w[objectid line timestamp seconds speaker before match after found].freeze
 
@@ -88,38 +102,42 @@ module SubjectMap
     priority :lowest
 
     DEFAULTS = {
-      'subject-map-data' => 'subject-map',
-      'subject-map-transcripts' => 'transcripts',
-      'subject-map-speaker-field' => 'speaker',
-      'subject-map-timestamp-field' => 'timestamp',
-      'subject-map-words-field' => 'words',
-      'subject-map-terms-field' => 'terms',
-      'subject-map-context-words' => 5,
-      'subject-map-output' => 'assets/data/subject-map',
-      'subject-map-match' => 'auto'
+      'topic-index-data' => 'topic-index',
+      'topic-index-transcripts' => 'transcripts',
+      'topic-index-definitions' => 'topic-list',
+      'topic-index-speaker-field' => 'speaker',
+      'topic-index-timestamp-field' => 'timestamp',
+      'topic-index-words-field' => 'words',
+      'topic-index-terms-field' => 'terms',
+      'topic-index-context-words' => 25,
+      'topic-index-related' => 6,
+      'topic-index-output' => 'assets/data/topic-index',
+      'topic-index-match' => 'auto'
     }.freeze
 
     def generate(site)
       theme = site.data['theme'].is_a?(Hash) ? site.data['theme'] : {}
       @cfg = DEFAULTS.merge(theme.select { |key, value| DEFAULTS.key?(key) && !value.nil? })
-      @context = @cfg['subject-map-context-words'].to_i
+      @context = @cfg['topic-index-context-words'].to_i
 
-      rows = site.data[@cfg['subject-map-data']]
-      unless rows.is_a?(Array)
-        Jekyll.logger.warn 'Subject Map:', "_data/#{@cfg['subject-map-data']}.csv not found, skipping."
-        return
-      end
+      rows = site.data[@cfg['topic-index-data']]
+      # no topic index in this collection: nothing to build, and nothing to warn about
+      return unless rows.is_a?(Array)
 
       tags = parse_tags(rows)
+      apply_definitions(site, tags)
       lookup = build_lookup(tags)
       @exclusions = build_exclusions(tags)
       occurrences = Hash.new { |hash, key| hash[key] = [] }
 
-      transcripts = site.data[@cfg['subject-map-transcripts']]
+      transcripts = site.data[@cfg['topic-index-transcripts']]
       transcripts = {} unless transcripts.is_a?(Hash)
       plan_matching(transcripts, lookup)
-      transcripts.keys.sort.each do |objectid|
-        index_transcript(objectid.to_s, transcripts[objectid], lookup, occurrences)
+      # Passages link to interview pages, so only transcripts with a metadata row are indexed.
+      pages = interview_pages(site)
+      transcripts.keys.sort.each do |name|
+        objectid = pages ? pages[name.to_s] : name.to_s
+        index_transcript(objectid, transcripts[name], lookup, occurrences) if objectid
       end
 
       publish(site, tags, occurrences, load_titles(site))
@@ -203,6 +221,38 @@ module SubjectMap
       tags.values.each { |tag| tag.delete('by_key') }
     end
 
+    # Definitions kept in a separate CSV (tag, term, definition; _data/topic-list.csv by
+    # default, "topic-index-definitions" in theme.yml) fill in terms that have none of their
+    # own. A definition written inline ("Term: ...") in the topic index CSV always wins.
+    # Matched on tag + term, else on term alone; unmatched rows are reported.
+    def apply_definitions(site, tags)
+      rows = site.data[@cfg['topic-index-definitions'].to_s]
+      return unless rows.is_a?(Array)
+
+      by_pair = {}
+      by_term = {}
+      tags.each do |tag|
+        tag['terms'].each do |term|
+          by_pair[[normalize(tag['tag']), term['key']]] = term
+          (by_term[term['key']] ||= []) << term
+        end
+      end
+      missed = []
+      rows.each do |row|
+        definition = row['definition'].to_s.strip
+        key = normalize(match_text(row['term'].to_s.strip))
+        next if definition.empty? || key.empty?
+
+        targets = [by_pair[[normalize(row['tag']), key]]].compact
+        targets = by_term.fetch(key, []) if targets.empty?
+        missed << row['term'] if targets.empty?
+        targets.each { |term| term['definition'] ||= definition }
+      end
+      return if missed.empty?
+
+      Jekyll.logger.warn 'Topic Index:', "no subject for definition(s): #{missed.join(', ')}"
+    end
+
     # "Boise (Ada County)" matches transcripts as "Boise"; the note is display-only.
     def match_text(label)
       label.sub(/\s*\([^()]*\)\s*\z/, '')
@@ -257,7 +307,7 @@ module SubjectMap
 
     # ---- transcripts --------------------------------------------------------
 
-    # How each term is found in the transcripts ("subject-map-match" in theme.yml):
+    # How each term is found in the transcripts ("topic-index-match" in theme.yml):
     #   auto   - terms that appear in any transcript's terms column use those tags;
     #            terms never tagged anywhere (newly added ones) are found by
     #            searching the dialogue for the word itself  (default)
@@ -265,8 +315,8 @@ module SubjectMap
     #   text   - dialogue search only
     #   both   - terms column plus dialogue search for every term
     def plan_matching(transcripts, lookup)
-      mode = @cfg['subject-map-match'].to_s.strip.downcase
-      terms_field = @cfg['subject-map-terms-field']
+      mode = @cfg['topic-index-match'].to_s.strip.downcase
+      terms_field = @cfg['topic-index-terms-field']
       @use_column = mode != 'text'
 
       tagged = {}
@@ -293,7 +343,7 @@ module SubjectMap
       @text_index = first_word_index(text_keys, lookup)
       @full_index = first_word_index(lookup.keys, lookup)
       unless text_keys.empty? || mode != 'auto'
-        Jekyll.logger.info 'Subject Map:', "#{text_keys.size} terms not in any terms column, searching dialogue for them."
+        Jekyll.logger.info 'Topic Index:', "#{text_keys.size} terms not in any terms column, searching dialogue for them."
       end
     end
 
@@ -330,15 +380,13 @@ module SubjectMap
     def index_transcript(objectid, rows, lookup, occurrences)
       return unless rows.is_a?(Array) && rows.first.is_a?(Hash)
 
-      words_field = @cfg['subject-map-words-field']
-      terms_field = @cfg['subject-map-terms-field']
+      words_field = @cfg['topic-index-words-field']
+      terms_field = @cfg['topic-index-terms-field']
       has_column = rows.first.key?(terms_field)
-      unless has_column
-        Jekyll.logger.warn 'Subject Map:', "#{objectid} has no \"#{terms_field}\" column, using text search."
-      end
 
       rows.each_with_index do |row, index|
-        words = row[words_field].to_s
+        # the words as plain text: transcripts may hold HTML (<em>, &amp;)
+        words = CGI.unescapeHTML(row[words_field].to_s.gsub(/<[^>]+>/, ''))
         next if words.strip.empty?
 
         keys = []
@@ -361,8 +409,8 @@ module SubjectMap
     end
 
     def passage(objectid, index, row, words, patterns, search = words)
-      timestamp = row[@cfg['subject-map-timestamp-field']].to_s.strip
-      speaker = row[@cfg['subject-map-speaker-field']].to_s.strip
+      timestamp = row[@cfg['topic-index-timestamp-field']].to_s.strip
+      speaker = row[@cfg['topic-index-speaker-field']].to_s.strip
       before, match, after, found = snippet(words, patterns, search)
       [objectid, index, timestamp, to_seconds(timestamp), speaker, before, match, after, found ? 1 : 0]
     end
@@ -416,6 +464,21 @@ module SubjectMap
 
     # ---- output -------------------------------------------------------------
 
+    # transcript file name (no extension) => objectid of the interview page that shows it,
+    # or nil when the collection has no metadata to go by
+    def interview_pages(site)
+      metadata = site.data[site.config['metadata'].to_s]
+      return nil unless metadata.is_a?(Array)
+
+      metadata.each_with_object({}) do |row, pages|
+        id = row['objectid'].to_s.strip
+        next if id.empty?
+
+        name = row['object-transcript'].to_s.strip.sub(/\.csv\z/i, '')
+        pages[name.empty? ? id : name] ||= id
+      end
+    end
+
     def load_titles(site)
       metadata = site.data[site.config['metadata'].to_s]
       return {} unless metadata.is_a?(Array)
@@ -427,8 +490,10 @@ module SubjectMap
     end
 
     def publish(site, tags, occurrences, titles)
-      out_dir = @cfg['subject-map-output'].to_s.sub(%r{\A/}, '')
+      out_dir = @cfg['topic-index-output'].to_s.sub(%r{\A/}, '')
       passages = 0
+      lines = Hash.new { |hash, key| hash[key] = [] }       # [objectid, line] => subjects on that line
+      interviews = Hash.new { |hash, key| hash[key] = [] }  # objectid => [subject, [lines]]
 
       tags.each do |tag|
         terms = {}
@@ -440,7 +505,12 @@ module SubjectMap
                                    .sort_by { |o| [o[0], o[1]] }
           term['count'] = list.size
           term['interviews'] = list.map(&:first).uniq.size
-          terms[term['key']] = list unless list.empty?
+          term['slug'] = tag['slug']
+          next if list.empty?
+
+          terms[term['key']] = list
+          list.each { |o| lines[[o[0], o[1]]] << term }
+          list.group_by(&:first).each { |id, found| interviews[id] << [term, tag, found.map { |o| o[1] }] }
         end
         tag['count'] = tag['terms'].sum { |term| term['count'] }
         passages += tag['count']
@@ -455,16 +525,74 @@ module SubjectMap
         site.static_files << GeneratedFile.new(site, out_dir, "#{tag['slug']}.json", JSON.generate(payload))
       end
 
-      site.data['subject_map'] = tags
-      site.data['subject_map_item_base'] = item_base(site)
-      Jekyll.logger.info 'Subject Map:', "#{passages} passages indexed across #{tags.size} tags, " \
-                                         "linking to #{site.data['subject_map_item_base']}<objectid>.html"
+      relate(tags, lines)
+
+      interviews.each do |id, found|
+        payload = {
+          'fields' => %w[category slug key label definition lines count interviews],
+          'subjects' => found.map do |term, tag, at|
+            [tag['tag'], tag['slug'], term['key'], term['label'], term['definition'].to_s, at, term['count'], term['interviews']]
+          end
+        }
+        site.static_files << GeneratedFile.new(site, "#{out_dir}/interviews", "#{id}.json", JSON.generate(payload))
+      end
+
+      site.data['topic_index'] = tags
+      site.data['topic_index_json'] = page_json(tags)
+      site.data['topic_index_interviews'] = interviews.transform_values(&:size)
+      site.data['topic_index_item_base'] = item_base(site)
+      Jekyll.logger.info 'Topic Index:', "#{passages} passages indexed for #{tags.sum { |tag| tag['terms'].size }} subjects " \
+                                           "in #{tags.size} categories, linking to #{site.data['topic_index_item_base']}<objectid>.html"
     end
 
-    # Folder holding the interview pages: theme.yml "subject-map-item-path" if set,
+    # What the Topic Index page needs to list and search everything, as JSON that is safe
+    # inside a <script> element.
+    def page_json(tags)
+      JSON.generate(tags.map do |tag|
+        {
+          'tag' => tag['tag'], 'slug' => tag['slug'], 'count' => tag['count'],
+          'terms' => tag['terms'].map do |term|
+            entry = { 'label' => term['label'], 'key' => term['key'], 'count' => term['count'], 'interviews' => term['interviews'] }
+            entry['definition'] = term['definition'] unless term['definition'].to_s.empty?
+            entry['includes'] = term['includes'] unless Array(term['includes']).empty?
+            entry['related'] = term['related'] unless Array(term['related']).empty?
+            entry
+          end
+        }
+      end).gsub('</', '<\/')
+    end
+
+    # "See also": the subjects that most often come up on the same lines as this one.
+    # Scored so that a subject found everywhere does not crowd out the telling ones.
+    def relate(tags, lines)
+      limit = @cfg['topic-index-related'].to_i
+      return unless limit.positive?
+
+      together = Hash.new { |hash, key| hash[key] = Hash.new(0) }
+      lines.each_value do |terms|
+        next if terms.size < 2 || terms.size > 12 # a line that names everything says little
+
+        terms.combination(2) do |a, b|
+          together[a][b] += 1
+          together[b][a] += 1
+        end
+      end
+      tags.each do |tag|
+        tag['terms'].each do |term|
+          scored = together.fetch(term, {}).select { |_, shared| shared >= 2 }.map do |other, shared|
+            [other, shared / Math.sqrt(term['count'] * other['count'])]
+          end
+          term['related'] = scored.sort_by { |other, score| [-score, other['label']] }.first(limit).map do |other, _|
+            { 'label' => other['label'], 'key' => other['key'], 'slug' => other['slug'] }
+          end
+        end
+      end
+    end
+
+    # Folder holding the interview pages: theme.yml "topic-index-item-path" if set,
     # otherwise the "dir" of the page_gen entry for the metadata CSV, otherwise "items".
     def item_base(site)
-      dir = site.data.dig('theme', 'subject-map-item-path').to_s.strip
+      dir = site.data.dig('theme', 'topic-index-item-path').to_s.strip
       if dir.empty?
         generators = Array(site.config['page_gen']).select { |gen| gen.is_a?(Hash) }
         match = generators.find { |gen| gen['data'].to_s == site.config['metadata'].to_s } || generators.first

@@ -109,19 +109,19 @@ year-navigation: 1963;1973;1974;1975;1976;1978 #"1900;1905;1910;1915;1920" # man
 year-nav-increment: 5 # set increments to auto gen nav years
 
 ##########
-# Subject Map page / Oral History as Data Options
+# Topic Tree page / Oral History as Data Options
 # Expanding tag/term tree at /topic-tree.html, built from _data/subject-map.csv.
-# Passages are indexed at build time by _plugins/subject_map_index.rb.
+# Passages are indexed at build time by _plugins/topic_tree_index.rb.
 #
-subject-map-data: subject-map          # name of the tag/term CSV in _data (no extension)
-subject-map-transcripts: transcripts   # folder in _data holding the transcript CSVs
-subject-map-terms-field: terms         # transcript column with tagged terms, e.g. "helmer;timber"
-subject-map-words-field: words         # transcript column with the dialogue
-subject-map-speaker-field: speaker     # transcript column with the speaker name
-subject-map-timestamp-field: timestamp # transcript column with the timestamp, e.g. 0:05:38
-subject-map-context-words: 5           # words shown on either side of the term in each passage
-subject-map-line-offset: 0             # set to 1 if transcript line ids count from 1 instead of 0
-subject-map-output: assets/data/subject-map # where the per-tag JSON files are written
+topic-tree-data: subject-map          # name of the tag/term CSV in _data (no extension)
+topic-tree-transcripts: transcripts   # folder in _data holding the transcript CSVs
+topic-tree-terms-field: terms         # transcript column with tagged terms, e.g. "helmer;timber"
+topic-tree-words-field: words         # transcript column with the dialogue
+topic-tree-speaker-field: speaker     # transcript column with the speaker name
+topic-tree-timestamp-field: timestamp # transcript column with the timestamp, e.g. 0:05:38
+topic-tree-context-words: 5           # words shown on either side of the term in each passage
+topic-tree-line-offset: 0             # set to 1 if transcript line ids count from 1 instead of 0
+topic-tree-output: assets/data/topic-tree # where the per-tag JSON files are written
 
 ##########
 # Topic Visualization page / Oral History as Data Options
@@ -206,3 +206,14 @@ icons:
   icon-chat: chat-left-text
   icon-user: person-circle
   arrow-down: arrow-down
+
+##########
+# Topic Index / Oral History as Data Options
+#
+# Lists the specific people, places and things that come up in the interviews, each with the names gathered under it,
+# and links to every passage. Built from _data/topic-index.csv by _plugins/topic_index.rb. It also feeds the
+# "Topic Index" filter of passage search (see docs/passage_search.md).
+topic-index-data: topic-index ## name of the topic index CSV in _data (no extension)
+topic-index-output: assets/data/topic-index ## where the Topic Index's per-category and per-interview JSON files are written
+topic-index-context-words: 25 ## how many words are shown on either side of a subject in each passage on the Topic Index page
+topic-index-related: 6 ## how many "see also" subjects to list for each subject (0 for none)

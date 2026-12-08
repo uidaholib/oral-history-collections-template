@@ -1,13 +1,15 @@
 display_name,stub,dropdown_parent,description
 Home,/,,
-People,/browse.html,,
-Interviews,/browse.html?type=transcript,,
-Topics,,,
-Topic Tree,/topic-tree.html,Topics,Follow a topic to the moments people talk about it
-Topic Index A–Z,/topic-index.html,Topics,Every topic alphabetically with definitions
-Topic Word Cloud,/subjects.html,Topics,The most common topics at a glance
-Topic Visualization,/topic-visualization.html,Topics,See where a topic comes up across the interviews
-Places,/locations.html,,
+Browse Collection,,,
+People,/browse.html,Browse Collection,See the people interviewed
+Interviews,/browse.html?type=transcript,Browse Collection,See the interviews
+Subjects,/subjects.html,Browse Collection,The most common subjects at a glance
+Places,/locations.html,Browse Collection,The most commonly mentioned locations
+Search Transcripts,,,
+Full Text Search,/search/,Search Transcripts,Search the entire collection
+Topic Index,/topic-index.html,Search Transcripts,"Every person, place and thing named, with every passage"
+Topic Tree,/topic-tree.html,Search Transcripts,Explore index terms from category to passage
+Themes,/themes.html,Search Transcripts,See how the major themes run through the interviews
 Data,/data.html,,
 About,,,
 About the Collection,/about.html,About,

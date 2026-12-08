@@ -46,8 +46,8 @@ Pick the one that fits what you are after. You can switch at any time.
 |---|---|
 | Wander and see what is here | [Topic Word Cloud]({{ '/subjects.html' | relative_url }}) or [Places]({{ '/locations.html' | relative_url }}) |
 | Find a certain kind of person, such as a teacher or a logger | [People]({{ '/browse.html' | relative_url }}), with the occupation filter |
-| See who talked about a particular town | [Places]({{ '/locations.html' | relative_url }}) or [Topic Index A–Z]({{ '/topic-index.html' | relative_url }}) |
-| Hear what people said about a topic, across many interviews | [Topic Tree]({{ '/topic-tree.html' | relative_url }}) or [Topic Index A–Z]({{ '/topic-index.html' | relative_url }}) |
+| See who talked about a particular town | [Places]({{ '/locations.html' | relative_url }}) or [Topic Index]({{ '/topic-index.html' | relative_url }}) |
+| Hear what people said about a topic, across many interviews | [Topic Tree]({{ '/topic-tree.html' | relative_url }}) or [Topic Index]({{ '/topic-index.html' | relative_url }}) |
 | Find the part of a long interview about a topic | The Topics strip, Filter by Topic or the Index on the [interview page](#inside-an-interview) |
 
 ## Find People and Interviews
@@ -88,9 +88,9 @@ The [Topic Tree]({{ '/topic-tree.html' | relative_url }}) is a branching diagram
 3. Select the term to read short quotations from the interviews where it comes up.
 4. Select the highlighted word in a quotation to go to that moment, with the audio ready to play.
 
-### Topic Index A–Z
+### Topic Index
 
-The [Topic Index A–Z]({{ '/topic-index.html' | relative_url }}) has the same terms as one A to Z list, like the index at the back of a book. Some terms have a short definition, which helps with logging jobs and old-fashioned words. Filter the list with the box at the top, or jump ahead by letter. Selecting a term opens the same quotations as the tree.
+The [Topic Index]({{ '/topic-index.html' | relative_url }}) has the same terms as one A to Z list, like the index at the back of a book. Some terms have a short definition, which helps with logging jobs and old-fashioned words. Filter the list with the box at the top, or jump ahead by letter. Selecting a term opens the same quotations as the tree.
 
 {: .howto-note}
 **Tree or list?** Choose the tree if you like to browse by theme, and the list if you already have a word in mind.

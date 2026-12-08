@@ -1,15 +1,15 @@
 ---
-# Subject Map layout
+# Topic Tree layout
 # Collapsible tree (D3) built from _data/subject-map.csv: tags on load,
 # terms unfold on selection. Selecting a term opens a modal with five random
 # tagged passages from _data/transcripts, each linking to that moment in the
-# interview. Passage data is generated at build time by _plugins/subject_map_index.rb.
+# interview. Passage data is generated at build time by _plugins/topic_tree_index.rb.
 layout: page
 ---
 
 {{ content }}
 
-{% include subject-map/tree.html %}
-{% include subject-map/modal.html %}
+{% include topic-tree/tree.html %}
+{% include topic-tree/modal.html %}
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
-{% include js/subject-map-js.html %}
+{% include js/topic-tree-js.html %}

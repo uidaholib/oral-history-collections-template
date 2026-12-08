@@ -1,11 +1,9 @@
 ---
-title: Topic Index A–Z
-layout: subject-list
+title: Topic Index
+layout: topic-index
 permalink: /topic-index.html
 ---
 
-## Topic Index A–Z
+## Topic Index
 
-Every term in the Topic Tree, listed A to Z with a short definition where one is available. Prefer a visual view? Try the [Topic Tree]({{ '/topic-tree.html' | relative_url }}).
-
-**Select a term** to read how speakers use it. **Select the highlighted word** to visit that moment in the interview.
+The people, places and things that come up in the interviews. **Search** for a name, or **browse** the list. **Select a subject** to read what speakers say about it, and **select a passage** to open that moment in the interview.
