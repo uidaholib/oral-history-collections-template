@@ -1,6 +1,6 @@
 <script>
 /*
- * Subject Map
+ * Topic Tree
  *  - Collapsible horizontal tree (D3): root -> domains -> tags -> sections -> terms.
  *    Loads with tags only; selecting a tag or section unfolds the next level.
  *    Only one path is open at a time: opening or moving into another section
@@ -19,15 +19,15 @@
 (function () {
   'use strict';
 
-  const root = document.getElementById('subject-map');
+  const root = document.getElementById('topic-tree');
   const canvas = document.getElementById('sm-canvas');
   const dataEl = document.getElementById('sm-data');
-  const modalEl = document.getElementById('subject-map-modal');
+  const modalEl = document.getElementById('topic-tree-modal');
   if (!root || !canvas || !dataEl || !modalEl) return;
 
   const d3 = window.d3;
   if (!d3) {
-    canvas.textContent = 'The subject map could not be drawn because its charting library did not load.';
+    canvas.textContent = 'The topic tree could not be drawn because its charting library did not load.';
     return;
   }
 
@@ -42,9 +42,9 @@
   const R = 7;           // node radius
   const PAD = 16;        // space around the drawing
   const GAP = 8;         // space between a node and its label
-  const FONT_SIZE = 14;  // keep in step with .sm-tree in subject-map.css
+  const FONT_SIZE = 14;  // keep in step with .sm-tree in topic-tree.css
 
-  // Passage array positions (see FIELDS in _plugins/subject_map_index.rb)
+  // Passage array positions (see FIELDS in _plugins/topic_tree_index.rb)
   const F = { id: 0, line: 1, ts: 2, secs: 3, speaker: 4, before: 5, match: 6, after: 7, found: 8 };
 
   const ui = {
@@ -119,7 +119,7 @@
 
   /* ================= tree data ================= */
 
-  // Tags -> optional groups (any depth) -> terms, from site.data.subject_map.
+  // Tags -> optional groups (any depth) -> terms, from site.data.topic_tree.
   const tags = JSON.parse(dataEl.textContent || '[]');
   function mapChildren(children, tag) {
     return (children || []).map((c) => (c.group
@@ -159,7 +159,7 @@
   const svg = d3.select(canvas).append('svg')
     .attr('class', 'sm-tree')
     .attr('role', 'tree')
-    .attr('aria-label', 'Subject map')
+    .attr('aria-label', 'Topic tree')
     .attr('aria-describedby', 'sm-instructions');
   const gLinks = svg.append('g').attr('class', 'sm-links').attr('aria-hidden', 'true');
   const gNodes = svg.append('g').attr('class', 'sm-nodes');
@@ -468,7 +468,7 @@
     if (window.bootstrap && window.bootstrap.Modal) {
       return window.bootstrap.Modal.getOrCreateInstance(modalEl);
     }
-    console.warn('Subject Map: Bootstrap Modal is not loaded.');
+    console.warn('Topic Tree: Bootstrap Modal is not loaded.');
     return null;
   }
 

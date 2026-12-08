@@ -3,19 +3,19 @@
     "In this interview": the people, places and things this interview mentions, in a drawer
     the reader calls up from the bar above the transcript (the button is in filters.html).
     Nothing on the page changes until they do. Choosing a subject steps through its lines
-    here and links to its passages in the other interviews (the Subject Index page).
+    here and links to its passages in the other interviews (the Topic Index page).
 
-    Shown when the collection has a subject index (_data/subject-index.csv) with something
+    Shown when the collection has a topic index (_data/topic-index.csv) with something
     in this interview, unless subject-drawer is false in _data/theme.yml.
-    Data: <subject-index-output>/interviews/<objectid>.json from _plugins/subject_index.rb.
+    Data: <topic-index-output>/interviews/<objectid>.json from _plugins/topic_index.rb.
 
 {%- endcomment -%}
-{%- assign sd_output = site.data.theme.subject-index-output | default: 'assets/data/subject-index' -%}
+{%- assign sd_output = site.data.theme.topic-index-output | default: 'assets/data/topic-index' -%}
 <div class="offcanvas offcanvas-end subject-drawer d-print-none" tabindex="-1" id="subject-drawer"
      data-bs-scroll="true" data-bs-backdrop="false" aria-labelledby="subject-drawer-title"
      data-objectid="{{ page.objectid }}"
      data-source="{{ '/' | append: sd_output | append: '/' | replace: '//', '/' | relative_url }}"
-     data-index="{% unless site.data.theme.subject-index == false %}{{ '/subject-index.html' | relative_url }}{% endunless %}">
+     data-index="{% unless site.data.theme.topic-index == false %}{{ '/topic-index.html' | relative_url }}{% endunless %}">
   <div class="offcanvas-header">
     <h2 class="offcanvas-title h5" id="subject-drawer-title">In this interview</h2>
     <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
@@ -64,7 +64,7 @@
     at = -1;
     mark([]);
     var frag = document.createDocumentFragment();
-    frag.appendChild(el('p', 'small text-muted', plural(subjects.length, 'subject') + ' from the collection’s subject index come up in this interview. Choose one to see where.'));
+    frag.appendChild(el('p', 'small text-muted', plural(subjects.length, 'subject') + ' from the collection’s topic index come up in this interview. Choose one to see where.'));
     var nav = el('nav', 'si-list');
     nav.setAttribute('aria-label', 'Subjects in this interview');
     var category = null, list = null;

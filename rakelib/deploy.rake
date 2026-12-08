@@ -2,7 +2,7 @@
 # TASK: deploy
 #
 # shortcut to deploy jekyll site using the production environment.
-# Builds the site, then the passage search index (which reads the built subject index).
+# Builds the site, then the passage search index (which reads the built topic index).
 ###############################################################################
 
 desc 'Build site with production env, then the search index'
@@ -24,13 +24,13 @@ end
 #   rake search_index            # build if anything changed
 #   rake search_index FORCE=1    # rebuild regardless
 #
-# It reads the subject index from a built _site (for the "Index (Topics and Terms)" filter),
+# It reads the topic index from a built _site (for the "Topic Index" filter),
 # so a site build is run first if _site is missing.
 ###############################################################################
 
 desc 'Build the passage search index (Pagefind) into _site/pagefind'
 task :search_index do
-  system('bundle', 'exec', 'jekyll', 'build') unless File.exist?('_site/subject-index.html')
+  system('bundle', 'exec', 'jekyll', 'build') unless File.exist?('_site/topic-index.html')
   cmd = ['ruby', 'utilities/build_search_index.rb']
   cmd << '--force' if ENV['FORCE']
   system(*cmd) || abort('search index failed')

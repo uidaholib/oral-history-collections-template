@@ -1,7 +1,7 @@
-// Subject Map: expanding taxonomy tree and passage modal
-// Import from _custom.scss with:  @import "subject-map";
+// Topic Tree: expanding taxonomy tree and passage modal
+// Import from _custom.scss with:  @import "topic-tree";
 
-.subject-map,
+.topic-tree,
 .sm-modal {
     --sm-accent: var(--bs-primary, #0d6efd);
     --sm-limb: var(--bs-border-color, #ced4da);
@@ -11,7 +11,7 @@
     --sm-speed: 380ms;
 }
 
-.subject-map {
+.topic-tree {
     --sm-node: 0.95rem;
     --sm-gutter: 1rem;      // x position of the node centers
     --sm-row: 2.75rem;      // height of a tag row
@@ -304,7 +304,7 @@
 // ---------- small screens and touch ----------
 
 @media (max-width: 575.98px) {
-    .subject-map {
+    .topic-tree {
         --sm-gutter: 0.75rem;
     }
 

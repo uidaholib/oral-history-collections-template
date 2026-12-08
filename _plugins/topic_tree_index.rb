@@ -1,16 +1,16 @@
 # frozen_string_literal: true
 
 #
-# Subject Map index generator
+# Topic Tree index generator
 #
 # Reads the tag/term list in _data/subject-map.csv and every transcript in
 # _data/transcripts/, then at build time:
 #
-#   1. writes one JSON file per tag to assets/data/subject-map/<tag-slug>.json,
+#   1. writes one JSON file per tag to assets/data/topic-tree/<tag-slug>.json,
 #      holding every tagged passage for that tag's terms (with five words of
 #      context either side) plus the interview titles from the metadata CSV;
-#   2. exposes site.data.subject_map (tags, terms, passage counts) so the
-#      Liquid tree on /subject-map.html can render without any JavaScript.
+#   2. exposes site.data.topic_tree (tags, terms, passage counts) so the
+#      Liquid tree on /topic-tree.html can render without any JavaScript.
 #
 # _data/subject-map.csv columns: domain, tag, group, terms (a description column is optional and unused).
 # "domain" is optional; it groups tags under Culture, Labor ... (several with " | ").
@@ -21,16 +21,16 @@
 # "terms" column fall back to a word-boundary text search, which is slower.
 #
 # Optional settings in _data/theme.yml (defaults shown):
-#   subject-map-data: subject-map
-#   subject-map-transcripts: transcripts
-#   subject-map-speaker-field: speaker
-#   subject-map-timestamp-field: timestamp
-#   subject-map-words-field: words
-#   subject-map-terms-field: terms
-#   subject-map-context-words: 5
-#   subject-map-output: assets/data/subject-map
-#   subject-map-item-path: people   (folder of interview pages; auto-detected from page_gen)
-#   subject-map-match: auto         (auto | tagged | text | both, see plan_matching)
+#   topic-tree-data: subject-map
+#   topic-tree-transcripts: transcripts
+#   topic-tree-speaker-field: speaker
+#   topic-tree-timestamp-field: timestamp
+#   topic-tree-words-field: words
+#   topic-tree-terms-field: terms
+#   topic-tree-context-words: 5
+#   topic-tree-output: assets/data/topic-tree
+#   topic-tree-item-path: people   (folder of interview pages; auto-detected from page_gen)
+#   topic-tree-match: auto         (auto | tagged | text | both, see plan_matching)
 #
 # A folded term gathers several names under one entry:
 #   "Ku Klux Klan = Klan"   or   "Indigenous = Camas Prairie | Coos | Nez Perce"
@@ -51,7 +51,7 @@
 require 'json'
 require 'fileutils'
 
-module SubjectMap
+module TopicTree
   # Order of the values in each passage array written to the JSON files.
   FIELDS = %w[objectid line timestamp seconds speaker before match after found].freeze
 
@@ -88,25 +88,25 @@ module SubjectMap
     priority :lowest
 
     DEFAULTS = {
-      'subject-map-data' => 'subject-map',
-      'subject-map-transcripts' => 'transcripts',
-      'subject-map-speaker-field' => 'speaker',
-      'subject-map-timestamp-field' => 'timestamp',
-      'subject-map-words-field' => 'words',
-      'subject-map-terms-field' => 'terms',
-      'subject-map-context-words' => 5,
-      'subject-map-output' => 'assets/data/subject-map',
-      'subject-map-match' => 'auto'
+      'topic-tree-data' => 'subject-map',
+      'topic-tree-transcripts' => 'transcripts',
+      'topic-tree-speaker-field' => 'speaker',
+      'topic-tree-timestamp-field' => 'timestamp',
+      'topic-tree-words-field' => 'words',
+      'topic-tree-terms-field' => 'terms',
+      'topic-tree-context-words' => 5,
+      'topic-tree-output' => 'assets/data/topic-tree',
+      'topic-tree-match' => 'auto'
     }.freeze
 
     def generate(site)
       theme = site.data['theme'].is_a?(Hash) ? site.data['theme'] : {}
       @cfg = DEFAULTS.merge(theme.select { |key, value| DEFAULTS.key?(key) && !value.nil? })
-      @context = @cfg['subject-map-context-words'].to_i
+      @context = @cfg['topic-tree-context-words'].to_i
 
-      rows = site.data[@cfg['subject-map-data']]
+      rows = site.data[@cfg['topic-tree-data']]
       unless rows.is_a?(Array)
-        Jekyll.logger.warn 'Subject Map:', "_data/#{@cfg['subject-map-data']}.csv not found, skipping."
+        Jekyll.logger.warn 'Topic Tree:', "_data/#{@cfg['topic-tree-data']}.csv not found, skipping."
         return
       end
 
@@ -115,7 +115,7 @@ module SubjectMap
       @exclusions = build_exclusions(tags)
       occurrences = Hash.new { |hash, key| hash[key] = [] }
 
-      transcripts = site.data[@cfg['subject-map-transcripts']]
+      transcripts = site.data[@cfg['topic-tree-transcripts']]
       transcripts = {} unless transcripts.is_a?(Hash)
       plan_matching(transcripts, lookup)
       transcripts.keys.sort.each do |objectid|
@@ -257,7 +257,7 @@ module SubjectMap
 
     # ---- transcripts --------------------------------------------------------
 
-    # How each term is found in the transcripts ("subject-map-match" in theme.yml):
+    # How each term is found in the transcripts ("topic-tree-match" in theme.yml):
     #   auto   - terms that appear in any transcript's terms column use those tags;
     #            terms never tagged anywhere (newly added ones) are found by
     #            searching the dialogue for the word itself  (default)
@@ -265,8 +265,8 @@ module SubjectMap
     #   text   - dialogue search only
     #   both   - terms column plus dialogue search for every term
     def plan_matching(transcripts, lookup)
-      mode = @cfg['subject-map-match'].to_s.strip.downcase
-      terms_field = @cfg['subject-map-terms-field']
+      mode = @cfg['topic-tree-match'].to_s.strip.downcase
+      terms_field = @cfg['topic-tree-terms-field']
       @use_column = mode != 'text'
 
       tagged = {}
@@ -293,7 +293,7 @@ module SubjectMap
       @text_index = first_word_index(text_keys, lookup)
       @full_index = first_word_index(lookup.keys, lookup)
       unless text_keys.empty? || mode != 'auto'
-        Jekyll.logger.info 'Subject Map:', "#{text_keys.size} terms not in any terms column, searching dialogue for them."
+        Jekyll.logger.info 'Topic Tree:', "#{text_keys.size} terms not in any terms column, searching dialogue for them."
       end
     end
 
@@ -330,11 +330,11 @@ module SubjectMap
     def index_transcript(objectid, rows, lookup, occurrences)
       return unless rows.is_a?(Array) && rows.first.is_a?(Hash)
 
-      words_field = @cfg['subject-map-words-field']
-      terms_field = @cfg['subject-map-terms-field']
+      words_field = @cfg['topic-tree-words-field']
+      terms_field = @cfg['topic-tree-terms-field']
       has_column = rows.first.key?(terms_field)
       unless has_column
-        Jekyll.logger.warn 'Subject Map:', "#{objectid} has no \"#{terms_field}\" column, using text search."
+        Jekyll.logger.warn 'Topic Tree:', "#{objectid} has no \"#{terms_field}\" column, using text search."
       end
 
       rows.each_with_index do |row, index|
@@ -361,8 +361,8 @@ module SubjectMap
     end
 
     def passage(objectid, index, row, words, patterns, search = words)
-      timestamp = row[@cfg['subject-map-timestamp-field']].to_s.strip
-      speaker = row[@cfg['subject-map-speaker-field']].to_s.strip
+      timestamp = row[@cfg['topic-tree-timestamp-field']].to_s.strip
+      speaker = row[@cfg['topic-tree-speaker-field']].to_s.strip
       before, match, after, found = snippet(words, patterns, search)
       [objectid, index, timestamp, to_seconds(timestamp), speaker, before, match, after, found ? 1 : 0]
     end
@@ -427,7 +427,7 @@ module SubjectMap
     end
 
     def publish(site, tags, occurrences, titles)
-      out_dir = @cfg['subject-map-output'].to_s.sub(%r{\A/}, '')
+      out_dir = @cfg['topic-tree-output'].to_s.sub(%r{\A/}, '')
       passages = 0
 
       tags.each do |tag|
@@ -455,16 +455,16 @@ module SubjectMap
         site.static_files << GeneratedFile.new(site, out_dir, "#{tag['slug']}.json", JSON.generate(payload))
       end
 
-      site.data['subject_map'] = tags
-      site.data['subject_map_item_base'] = item_base(site)
-      Jekyll.logger.info 'Subject Map:', "#{passages} passages indexed across #{tags.size} tags, " \
-                                         "linking to #{site.data['subject_map_item_base']}<objectid>.html"
+      site.data['topic_tree'] = tags
+      site.data['topic_tree_item_base'] = item_base(site)
+      Jekyll.logger.info 'Topic Tree:', "#{passages} passages indexed across #{tags.size} tags, " \
+                                         "linking to #{site.data['topic_tree_item_base']}<objectid>.html"
     end
 
-    # Folder holding the interview pages: theme.yml "subject-map-item-path" if set,
+    # Folder holding the interview pages: theme.yml "topic-tree-item-path" if set,
     # otherwise the "dir" of the page_gen entry for the metadata CSV, otherwise "items".
     def item_base(site)
-      dir = site.data.dig('theme', 'subject-map-item-path').to_s.strip
+      dir = site.data.dig('theme', 'topic-tree-item-path').to_s.strip
       if dir.empty?
         generators = Array(site.config['page_gen']).select { |gen| gen.is_a?(Hash) }
         match = generators.find { |gen| gen['data'].to_s == site.config['metadata'].to_s } || generators.first

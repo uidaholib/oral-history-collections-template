@@ -1,7 +1,7 @@
-/* Subject Map: collapsible tree and passage modal.
-   Linked directly from _layouts/subject-map.html (no Sass import needed). */
+/* Topic Tree: collapsible tree and passage modal.
+   Linked directly from _layouts/topic-tree.html (no Sass import needed). */
 
-.subject-map,
+.topic-tree,
 .sm-modal {
     --sm-accent: #4682b4;          /* node outline */
     --sm-accent-soft: #dbe7f3;     /* fill of a collapsed category with hidden terms */
@@ -12,7 +12,7 @@
     --sm-focus: var(--bs-primary, #0d6efd);
 }
 
-.subject-map {
+.topic-tree {
     margin: 1rem 0 3rem;
 }
 
@@ -216,7 +216,7 @@
     }
 }
 
-/* ---------- subject list (/subject-list.html) ---------- */
+/* ---------- topic list (/topic-index-old.html) ---------- */
 
 .sg-tools {
     display: flex;
