@@ -23,8 +23,8 @@
 # Filters per passage: theme (the coded tags), interview, spot (which twentieth of the interview, "00".."19"),
 # and term: the TOP_TERMS most-used Topic Index terms. Term matching (aliases, exclusions, text fallback)
 # is done by _plugins/topic_index.rb, so this reads its output from a built site: <site>/topic-index.html
-# and <site>/assets/data/topic-index/<category>.json. Without a built site the index still builds, just
-# without the term filter.
+# and <site>/assets/data/topic-index/<category>.json. The term filter is optional: a collection with no
+# topic index CSV simply has none, and if the built pages are missing the index is built without it (with a note).
 #
 # The index is skipped when nothing it depends on has changed (a hash of the transcripts, metadata, term
 # matches and this script is kept in .cache/search-index.hash).
@@ -38,6 +38,7 @@ require 'fileutils'
 require 'json'
 require 'open3'
 require 'rbconfig'
+require 'yaml'
 
 ARGS = ARGV.to_h { |a| k, v = a.sub(/\A--/, '').split('=', 2); [k, v || true] }
 SITE = ARGS['site'] || '_site'
@@ -83,27 +84,39 @@ def esc(value)
 end
 
 # ---- term filter: "<objectid>:<row>" => [term labels], for the most-used terms ----
+# Optional: only collections with a topic index CSV (theme.yml `topic-index-data`) get the filter.
+theme = (YAML.safe_load(File.read('_data/theme.yml'), aliases: true) rescue nil) || {}
+topic_csv = "_data/#{theme['topic-index-data'] || 'topic-index'}.csv"
 terms_at = Hash.new { |h, k| h[k] = [] }
-begin
-  html = File.read(File.join(SITE, 'topic-index.html'), encoding: 'utf-8')
-  data = JSON.parse(html[%r{<script type="application/json" id="si-data">(.*?)</script>}m, 1])
-  all = data.flat_map { |cat| cat['terms'].map { |t| t.merge('slug' => cat['slug']) } }
-  seen = {}
-  top = all.each_with_index.sort_by { |t, i| [-t['count'], i] }.map(&:first).select { |t| !seen[t['label'].downcase] && (seen[t['label'].downcase] = true) }.first(TOP_TERMS)
-  files = {}
-  top.each do |t|
-    files[t['slug']] ||= JSON.parse(File.read(File.join(SITE, 'assets/data/topic-index', "#{t['slug']}.json"), encoding: 'utf-8'))
-    f = files[t['slug']]
-    idx = f['fields'].each_with_index.to_h
-    (f['terms'][t['key']] || []).each do |row|
-      key = "#{row[idx['objectid']]}:#{row[idx['line']]}"
-      terms_at[key] << t['label'] unless terms_at[key].include?(t['label'])
+if !File.exist?(topic_csv) || read_csv(topic_csv).empty?
+  puts "No topic index in this collection (#{topic_csv}), so search has no Topic Index filter."
+else
+  begin
+    html = File.read(File.join(SITE, 'topic-index.html'), encoding: 'utf-8')
+    data = JSON.parse(html[%r{<script type="application/json" id="si-data">(.*?)</script>}m, 1])
+    all = data.flat_map { |cat| cat['terms'].map { |t| t.merge('slug' => cat['slug']) } }
+    seen = {}
+    top = all.each_with_index.sort_by { |t, i| [-t['count'], i] }.map(&:first).select { |t| !seen[t['label'].downcase] && (seen[t['label'].downcase] = true) }.first(TOP_TERMS)
+    files = {}
+    top.each do |t|
+      files[t['slug']] ||= JSON.parse(File.read(File.join(SITE, 'assets/data/topic-index', "#{t['slug']}.json"), encoding: 'utf-8'))
+      f = files[t['slug']]
+      idx = f['fields'].each_with_index.to_h
+      (f['terms'][t['key']] || []).each do |row|
+        key = "#{row[idx['objectid']]}:#{row[idx['line']]}"
+        terms_at[key] << t['label'] unless terms_at[key].include?(t['label'])
+      end
     end
+    puts "Term filter: #{top.size} terms on #{terms_at.size} passages"
+  rescue StandardError => e
+    terms_at.clear
+    warn <<~MSG
+      Note: #{topic_csv} exists, but its built pages in #{SITE} could not be read
+        (#{e.message.lines.first.to_s.strip}),
+      so this index has no Topic Index filter. Everything else in search works. To add the filter,
+      let a site build finish (e.g. `bundle exec jekyll build`), then run `rake search_index`.
+    MSG
   end
-  puts "Term filter: #{top.size} terms on #{terms_at.size} passages"
-rescue StandardError => e
-  terms_at.clear
-  warn "No term filter (#{e.message.lines.first.to_s.strip}). Run `jekyll build` first to add it."
 end
 
 # ---- skip when nothing changed ----

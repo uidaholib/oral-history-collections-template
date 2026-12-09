@@ -7,7 +7,7 @@ layout: page
 ---
 {%- include transcript/topic-colors.html -%}
 {%- assign base = '/' | relative_url -%}
-<div id="ps-root" data-base="{{ base }}" data-items="{{ site.data.topic_index_item_base | default: '/people/' | relative_url }}" data-index="{{ '/topic-index.html' | relative_url }}">
+<div id="ps-root" data-base="{{ base }}" data-items="{{ site.data.topic_index_item_base | default: '/people/' | relative_url }}" data-index="{{ '/topic-index.html' | relative_url }}"{% if site.data.topic_index and site.data.topic_index.size > 0 %} data-has-topic-index{% endif %}>
   {{ content }}
 
   <form role="search" aria-label="Search the interviews" id="ps-form" class="mt-3">

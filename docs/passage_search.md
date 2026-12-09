@@ -33,7 +33,7 @@ _site/assets/data/       │   build_search_index.rb ──┤
 
 ### Where "Topic Index" comes from
 
-The `term` filter is the [Topic Index](../_plugins/topic_index.rb). That plugin decides which passages belong to a term (the transcript's `terms` column, aliases, exclusions, and a text fallback) and writes its results into `_site`. The index builder reads that output, so the term matching lives in one place. If `_site` has no topic index yet, the index still builds, just without the term filter.
+The `term` filter is the [Topic Index](../_plugins/topic_index.rb). That plugin decides which passages belong to a term (the transcript's `terms` column, aliases, exclusions, and a text fallback) and writes its results into `_site`. The index builder reads that output, so the term matching lives in one place. The filter is optional. A collection with no `_data/topic-index.csv` has no Topic Index filter, and search works the same otherwise. If the collection has one but `_site` doesn't have its built pages yet (for example, `jekyll serve` was mid-rebuild), the index still builds without the filter and prints a note saying how to add it.
 
 This also means a wrong tag in a transcript's `terms` column shows up in search. Fix the tag in `_data/transcripts/*.csv`, rebuild the site, then rebuild the index.
 
@@ -105,6 +105,6 @@ Layout, style and script edits (the search page itself) need no index rebuild.
 
 - **"Search is not available here. Build the search index first."** `_site/pagefind/pagefind.js` is missing. Run `rake search_index`.
 - **"No pagefind binary found."** Run `bundle install`, or install Pagefind and set `PAGEFIND_BIN` / `PATH` as above.
-- **No "Topic Index" filter.** The index was built without a built site. Run `bundle exec jekyll build`, then `rake search_index FORCE=1`.
+- **No "Topic Index" filter, though the collection has a topic index.** The index was built before the site was (or while `jekyll serve` was rebuilding it). On localhost the search sidebar shows a short note about this. Run `bundle exec jekyll build`, then `rake search_index FORCE=1`.
 - **The index folder is huge or the build is slow.** Delete any old `./pagefind/` folder in the repo root. It is ignored now, but old copies can be hundreds of MB. The builder empties `_site/pagefind` itself before each build.
 - **A term filter returns the wrong passages.** Check the `terms` column of the transcript rows involved. The filter returns exactly the rows tagged with that term.

@@ -52,6 +52,12 @@
     if (pf) return pf;
     try { pf = await import(base + 'pagefind/pagefind.js'); await pf.init(); totals = await pf.filters(); }
     catch (e) { pf = null; el.msg.textContent = 'Search is not available here. Build the search index first (rake search_index).'; throw e; }
+    // a hint for whoever builds the site (localhost only): the collection has a topic index, but this
+    // search index was built before it was, so the optional Topic Index filter is missing
+    if ('hasTopicIndex' in root.dataset && !Object.keys(totals.term || {}).length && /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(location.hostname) && !document.getElementById('ps-term-note')) {
+      el.facets.insertAdjacentHTML('afterend', '<p id="ps-term-note" class="small text-body-secondary">Developer note (localhost only): ' +
+        'this collection has a topic index, but the search index was built without it. Run <code>rake search_index</code> after a site build to add a Topic Index filter.</p>');
+    }
     return pf;
   }
   // theme and term narrow (all); interview is "any" since a passage belongs to one interview.
