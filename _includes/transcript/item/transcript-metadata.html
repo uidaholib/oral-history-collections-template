@@ -5,7 +5,7 @@
       <p>
         {%if page.bio and tf contains 'bio'%}<b>Bio:</b> <span class="me-3">{{page.bio}}</span><br>{%endif%}
         {%if page.description and tf contains 'description'%}<b>Description:</b> <span class="me-3">{{page.description}}</span><br>{%endif%}
-         {%if page.original-description and tf contains 'original-description'%}<b>Original Description:</b> <span class="me-3">{{page.original-description}}</span><br>{%endif%}
+         {%if page.description and tf contains 'description'%}<b>Original Description:</b> <span class="me-3">{{page.description}}</span><br>{%endif%}
         {%if page.audio_notes and page.audio_notes != "" and tf contains 'audio_notes'%}<b>Audio Notes:</b> <span class="me-3">{{page.audio_notes}}</span><br>{%endif%}
         {%if page.date and tf contains 'date'%}<b>Date:</b> <span class="me-3">{{page.date}}</span>{%endif%}
       </p>

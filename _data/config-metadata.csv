@@ -3,7 +3,7 @@ title,Title,,,DCTERMS.title,headline
 date,Date,,,DCTERMS.date,dateCreated
 duration,Length,,,,duration
 interviewer,Interviewer,true,,DCTERMS.contributor,contributor
-original-description,Original Description,,,DCTERMS.description,description
+description,Original Description,,,DCTERMS.description,description
 subject,Subjects,true,,DCTERMS.subject,keywords
 location,Locations,true,,DCTERMS.coverage,contentLocation
 audio_notes,Audio Notes,,,,

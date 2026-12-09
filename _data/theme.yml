@@ -6,7 +6,7 @@
 ##########
 # Transcript Page / Oral History as Data Options 
 # 
-transcript-fields: "interviewer,location,subject,original-description" # choose from the following fields --> description,date,location,interviewer,interviewee,bio,image 
+transcript-fields: "interviewer,location,subject,description" # choose from the following fields --> description,date,location,interviewer,interviewee,bio,image 
 # list the fields you'd like displayed, separated by comma
 media-scroll: true ## true/false or blank --> if true, readers can call the player up as a bar along the bottom of the window while they read a transcript (it opens from a "Player" tab, closes with its X, and never opens on scroll alone)
 media-dock-auto: true ## true/false --> with media-scroll on, selecting a timestamp opens that player bar when the player at the top of the page is out of view. false = only the "Player" tab opens it
