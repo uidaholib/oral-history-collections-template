@@ -1,0 +1,51 @@
+---
+layout: default
+title: Home
+permalink: /
+banner: false
+---
+{%- assign people_with_images = site.data.people-with-images -%}
+{%- assign random_people = people_with_images -%}
+<div class="photo-grid-home">
+  <!-- Title Overlay (first in DOM for accessibility/keyboard navigation) -->
+  <div class="photo-grid-overlay">
+    <div class="overlay-content">
+      <h1 class="display-3 overlay-title">{{ site.title }}</h1>
+      {% if site.tagline %}
+        <p class="lead overlay-tagline">{{ site.tagline }}</p>
+      {% endif %}
+      <div class="overlay-buttons mb-5">
+        <a href="{{ '/browse.html' | relative_url }}" class="btn btn-lg btn-clearwater me-2 mb-2">Meet the Narrators</a>
+        <a href="{{ '/topic-tree.html' | relative_url }}" class="btn btn-lg btn-secondary me-2 mb-2">Follow a Topic</a>
+        <a href="{{ '/about.html' | relative_url }}" class="btn btn-lg btn-outline-light me-2 mb-2">Learn More</a>
+      </div>
+      <div class="overlay-intro">
+        <p>Latah County was an exhilarating place to live at the beginning of the twentieth century. Residents of the county contended with <a href="browse.html?type=transcript&subject=animals">wild animals</a>, <a href="browse.html?type=transcript&subject=lynching">mob actions</a>, <a href="browse.html?type=transcript&subject=Great Depression">economic upheaval</a>, <a href="browse.html?type=transcript&subject=murders">revenge murders</a>, <a href="browse.html?type=transcript&subject=iww">union struggles</a>, <a href="browse.html?type=transcript&subject=accidents">mining and logging accidents</a>, and various other challenges in settling and inhabiting an area that had already long been inhabited by many <a href="browse.html?type=transcript&subject=Native Americans">Native Americans</a> who called the place home.</p>
+        <p>We present here digitized audio recordings together with their indexes and transcripts for over 300 detailed recollections of life during that time. These oral histories were first conducted and collected in the mid-1970s by the Latah County Historical Society. For more on the collection, read <a href="{{ '/about.html' | relative_url }}#introduction">Sam Schrager's 2015 introduction</a> and his <a href="{{ '/about.html' | relative_url }}#original-foreword">original 1977 foreword</a>, or browse the original <a href="https://objects.lib.uidaho.edu/lcoh/GuidetoLatahCountyOralHistoryProject.pdf">Guide to the Latah County, Idaho Oral History Collection</a> (PDF).</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Photo Grid Background (decorative only, no links or hover info) -->
+  <div class="photo-grid-container" aria-hidden="true">
+    <div class="photo-grid">
+      {% for person in random_people %}
+        <div class="photo-grid-item">
+          <img src="{{ person.image_thumb }}" 
+               alt="" 
+               loading="lazy">
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Library Logo Corner -->
+  <a class="d-none d-md-block position-absolute top-0 end-0 p-3 liblogo-corner bg-dark bg-opacity-75" 
+     href="https://www.lib.uidaho.edu/digital/" 
+     title="University of Idaho Library Digital Collections"
+     style="z-index: 1000;">
+    <img alt="University of Idaho Library" 
+         src="https://www.lib.uidaho.edu/media/digital/liblogo_transparent.png"
+         style="height: 55px;">
+  </a>
+</div>

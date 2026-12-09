@@ -37,7 +37,7 @@
 .photo-grid-home {
     position: relative;
     width: 100%;
-    height: 100vh;
+    min-height: 100vh;
     overflow: hidden;
 }
 
@@ -140,25 +140,23 @@
 
 /* Centered Overlay */
 .photo-grid-overlay {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
+    position: relative;
+    min-height: 100vh;
     display: flex;
     align-items: center;
     justify-content: center;
+    padding: 6rem 1rem 2rem;
     z-index: 100;
     pointer-events: none;
 }
 
 .overlay-content {
     text-align: center;
-    padding: 3rem 2rem;
-    background: rgba(0, 0, 0, 0.75);
+    padding: 2rem;
+    background: rgba(0, 0, 0, 0.9);
     border-radius: 0.5rem;
     pointer-events: auto;
-    max-width: 90%;
+    max-width: 64rem;
 }
 
 .overlay-title {
@@ -169,8 +167,26 @@
 
 .overlay-tagline {
     color: white;
-    margin-bottom: 2rem;
+    margin-bottom: 1.5rem;
     animation: fadeUp 0.8s ease-out 0.4s both;
+}
+
+.overlay-intro {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+    color: white;
+    text-align: left;
+}
+
+.overlay-intro a {
+    color: white;
+    text-decoration: underline;
+}
+
+.overlay-intro a:hover,
+.overlay-intro a:focus {
+    color: #a8d4ff;
 }
 
 .overlay-buttons {
@@ -250,6 +266,15 @@
     .overlay-content {
         padding: 2rem 1.5rem;
     }
+
+    .photo-grid-overlay {
+        padding: 2rem 1rem;
+    }
+
+    .overlay-intro {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
     
     .overlay-title {
         font-size: 2rem;
@@ -281,7 +306,6 @@
     
     .overlay-content {
         padding: 1.5rem 1rem;
-        max-width: 95%;
     }
     
     .overlay-title {
