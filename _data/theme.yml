@@ -154,6 +154,9 @@ topic-viz-row-label: name                  # name = one row per person (from per
 metadata-export-fields: "personid,title,person_name,birth_year,residence,origin,occupation,date,description,audio_notes,duration,interviewer,subject,location,source,identifier,reel,rights,rightsstatement,format,type,language,interview_count,map_center,person_link,interview_link,transcript_xml,object_location,pdf,display_template,genre,xml_location,image_filename,image_source,image_large,image_small,image_thumb,image_alt_text,connected_objectid,2015_transcription,transcriber"
 # generate a facets list for given fields, comma delimited
 metadata-facets-fields: "residence,occupation,subject,location,interviewer"
+# which records the table on the Data page lists: a display_template value (e.g. transcript = interviews only), or blank for every record
+# _data/config-table.csv picks its columns; the column "narrator" gives the person_name of the record named by personid
+data-table-template: transcript
 
 ##########
 # Compound Objects 

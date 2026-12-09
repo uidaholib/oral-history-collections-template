@@ -1,5 +1,8 @@
 field,display_name
 title,Title
+narrator,Narrator
 date,Date
+duration,Length
 interviewer,Interviewer
-interviewee,Interviewee
+location,Locations
+subject,Subjects
