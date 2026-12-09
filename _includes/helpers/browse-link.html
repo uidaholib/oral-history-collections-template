@@ -1,0 +1,27 @@
+{%- comment -%}
+
+    Link to the browse page filtered to one value of one field.
+        {% include helpers/browse-link.html field="subject" value="bears" %}
+    outputs (no whitespace) e.g. /browse.html?type=transcript&subject=bears
+
+    The browse page (_includes/js/browse-facets-js.html) only applies a facet when the link
+    also picks a record type that facet belongs to, so the type comes from the field's
+    facet_for column in _data/config-browse-facets.csv:
+        transcript -> ?type=transcript&<field>=<value>   (Interviews)
+        person     -> ?<field>=<value>                   (People, the default type)
+        blank      -> ?type=all&<field>=<value>          (Everything)
+    A field that is not a browse facet becomes a keyword search over everything: ?type=all&q=<value>
+
+{%- endcomment -%}
+{%- assign bl_value = include.value | strip -%}
+{%- assign bl_facet = site.data.config-browse-facets | where: "field", include.field | first -%}
+{%- if bl_facet and bl_facet.date_field != "true" -%}
+  {%- assign bl_for = bl_facet.facet_for | strip -%}
+  {%- if bl_for == "transcript" -%}{%- assign bl_type = "type=transcript&" -%}
+  {%- elsif bl_for == "person" -%}{%- assign bl_type = "" -%}
+  {%- else -%}{%- assign bl_type = "type=all&" -%}{%- endif -%}
+  {%- capture bl_url -%}/browse.html?{{ bl_type }}{{ include.field }}={{ bl_value | url_encode }}{%- endcapture -%}
+{%- else -%}
+  {%- capture bl_url -%}/browse.html?type=all&q={{ bl_value | url_encode }}{%- endcapture -%}
+{%- endif -%}
+{{- bl_url | relative_url -}}

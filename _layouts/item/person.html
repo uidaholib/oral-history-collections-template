@@ -82,7 +82,7 @@ gallery: false
                                 <small class="text-muted d-block">Occupation</small>
                                 {% assign occupations = page.occupation | split: ";" %}
                                 {% for occ in occupations %}
-                                    <a href="{{ occ | strip | url_param_escape | prepend: '/browse.html#' | relative_url }}" class="badge bg-secondary text-white text-decoration-none me-1 mb-1">{{ occ | strip }}</a>
+                                    <a href="{% include helpers/browse-link.html field='occupation' value=occ %}" class="badge bg-secondary text-white text-decoration-none me-1 mb-1">{{ occ | strip }}</a>
                                 {% endfor %}
                             </div>
                             {% endif %}
@@ -92,7 +92,7 @@ gallery: false
                                 <small class="text-muted d-block">Interviewers</small>
                                 {% assign interviewers = all_interviewers | split: "; " %}
                                 {% for interviewer in interviewers %}
-                                    <a href="{{ interviewer | strip | url_param_escape | prepend: '/browse.html#' | relative_url }}" class="badge bg-info text-white text-decoration-none me-1 mb-1">{{ interviewer | strip }}</a>
+                                    <a href="{% include helpers/browse-link.html field='interviewer' value=interviewer %}" class="badge bg-info text-white text-decoration-none me-1 mb-1">{{ interviewer | strip }}</a>
                                 {% endfor %}
                             </div>
                             {% endif %}
@@ -104,7 +104,7 @@ gallery: false
                                 <div class="d-flex flex-wrap">
                                     {% for location in locations %}
                                         {% if location != "" %}
-                                            <a href="{{ location | strip | url_param_escape | prepend: '/browse.html#' | relative_url }}" class="badge bg-success text-white text-decoration-none me-1 mb-1 small">{{ location | strip }}</a>
+                                            <a href="{% include helpers/browse-link.html field='location' value=location %}" class="badge bg-success text-white text-decoration-none me-1 mb-1 small">{{ location | strip }}</a>
                                         {% endif %}
                                     {% endfor %}
                                 </div>

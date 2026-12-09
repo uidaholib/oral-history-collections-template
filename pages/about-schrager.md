@@ -16,7 +16,7 @@ Sam Schrager was the primary interviewer and driving force for the original Lata
 
 During it's last online release, in 2015, Schrager also generously agreed to write a forward to the collection's first digital appearance. 
 
-We reprint the [original forward](#original-foreword) and his [2015 introduction](#what-you-have-here) below. You can also hear and read Sam's wonderful questions and interactions by exploring the [interviews he conducted]( {{browse.html?type=transcript&interviewer=Sam+Schrager | relative_url }}). 
+We reprint the [original forward](#original-foreword) and his [2015 introduction](#what-you-have-here) below. You can also hear and read Sam's wonderful questions and interactions by exploring the [interviews he conducted]({{ '/browse.html?type=transcript&interviewer=Sam+Schrager' | relative_url }}). 
 
 ### Biography
 

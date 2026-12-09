@@ -1,16 +1,39 @@
 <!-- cb: _includes/transcript/item/transcript-metadata.html -->
   <div class="my-2 row px-3 mt-4 meta">
     <div class="col">
-      <p><span class="me-3">
-        {%if page.bio and site.data.theme.transcript-fields contains 'bio'%}<b>Bio:</b>  <span class="me-3">{{page.bio}}</span> <br/>{%endif%}
-        {%if page.description and site.data.theme.transcript-fields contains 'description'%}<b>Description:</b>  <span class="me-3">{{page.description}}</span>{%endif%}
-        {%if page.audio_notes and page.audio_notes != "" and site.data.theme.transcript-fields contains 'audio_notes'%}<br><b>Audio Notes:</b>  <span class="me-3">{{page.audio_notes}}</span>{%endif%}{%if
-        page.date and site.data.theme.transcript-fields contains 'date'%}<br><b>Date:</b> <span class="me-3">{{page.date}}</span>{%endif%} {%if
-          page.location and site.data.theme.transcript-fields contains 'location' %}<b>Location:</b> {{page.location }}{%endif%}
-          {%if page.description and site.data.theme.transcript-fields contains 'description'%}<b>Subjects:</b>  <span class="me-3">{{page.subject}}</span>{%endif%}
-        {%if page.interviewer and site.data.theme.transcript-fields contains 'interviewer' %} <br><b>Interviewer:</b> {{page.interviewer}}{%endif%}
-        {%if page.interviewer and site.data.theme.transcript-fields contains 'interviewee' %} <br><b>Interviewee:</b> {{page.interviewee}}{%endif%}
-       </p>
+      {%- assign tf = site.data.theme.transcript-fields -%}
+      <p>
+        {%if page.bio and tf contains 'bio'%}<b>Bio:</b> <span class="me-3">{{page.bio}}</span><br>{%endif%}
+        {%if page.description and tf contains 'description'%}<b>Description:</b> <span class="me-3">{{page.description}}</span><br>{%endif%}
+         {%if page.original-description and tf contains 'original-description'%}<b>Original Description:</b> <span class="me-3">{{page.original-description}}</span><br>{%endif%}
+        {%if page.audio_notes and page.audio_notes != "" and tf contains 'audio_notes'%}<b>Audio Notes:</b> <span class="me-3">{{page.audio_notes}}</span><br>{%endif%}
+        {%if page.date and tf contains 'date'%}<b>Date:</b> <span class="me-3">{{page.date}}</span>{%endif%}
+      </p>
+      {%- comment -%} Location and Subjects: one small button per value, each opening the Interviews browse page filtered to it {%- endcomment -%}
+      {%- assign browse_base = '/browse.html?type=transcript&' | relative_url -%}
+      {%- if page.location and page.location != "" and tf contains 'location' %}
+      <div class="meta-browse mb-2"><b class="me-1">Location:</b>
+        {%- assign vals = page.location | split: ";" -%}
+        {%- for raw in vals -%}{%- assign v = raw | strip -%}{%- if v != "" %}
+        <a class="btn btn-sm btn-outline-primary meta-browse-btn" href="{{ browse_base }}location={{ v | url_encode }}" title="Browse interviews with location {{ v | escape }}">{{ v }}</a>
+        {%- endif -%}{%- endfor %}
+      </div>
+      {%- endif -%}
+      {%- if page.subject and page.subject != "" and tf contains 'subject' %}
+      <div class="meta-browse mb-2"><b class="me-1">Subjects:</b>
+        {%- assign vals = page.subject | split: ";" -%}
+        {%- for raw in vals -%}{%- assign v = raw | strip -%}{%- if v != "" %}
+        <a class="btn btn-sm btn-outline-primary meta-browse-btn" href="{{ browse_base }}subject={{ v | url_encode }}" title="Browse interviews with subject {{ v | escape }}">{{ v }}</a>
+        {%- endif -%}{%- endfor %}
+      </div>
+      {%- endif %}
+      {%- capture people_lines -%}
+        {%- if page.interviewer and tf contains 'interviewer' %}<b>Interviewer:</b> {{page.interviewer}}<br>{% endif -%}
+        {%- if page.interviewee and tf contains 'interviewee' %}<b>Interviewee:</b> {{page.interviewee}}{% endif -%}
+      {%- endcapture -%}
+      {%- if people_lines != "" %}
+      <p>{{ people_lines }}</p>
+      {%- endif %}
       {% include transcript/item/download-buttons.html %}
       {% include transcript/item/metadata-modal.html %}
 

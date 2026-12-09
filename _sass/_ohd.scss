@@ -658,3 +658,17 @@ body.media-dock-open {
     .index-body { display: block !important; }
     .index-toggle::after { display: none; }
 }
+
+/* Location / Subjects buttons in an interview's metadata (_includes/transcript/item/transcript-metadata.html) */
+.meta-browse {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem;
+    .meta-browse-btn {
+        --bs-btn-padding-y: 0.1rem;
+        --bs-btn-padding-x: 0.5rem;
+        --bs-btn-font-size: 0.8rem;
+        line-height: 1.4;
+    }
+}

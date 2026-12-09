@@ -1,20 +1,18 @@
 field,display_name,browse_link,external_link,dc_map,schema_map
 title,Title,,,DCTERMS.title,headline
-creator,Creator,,,DCTERMS.creator,creator
-archival_date,Date Created (Archival Standard)
-date,Date Created (ISO Standard),,,DCTERMS.date,dateCreated
-description,Description,,,DCTERMS.description,description
+date,Date,,,DCTERMS.date,dateCreated
+duration,Length,,,,duration
+interviewer,Interviewer,true,,DCTERMS.contributor,contributor
+original-description,Original Description,,,DCTERMS.description,description
 subject,Subjects,true,,DCTERMS.subject,keywords
-location,Location,,,DCTERMS.coverage,contentLocation
-idaho_county,Idaho County,,,,,
-latitude,Latitude,,,,
-longitude,Longitude,,,,
-source,Source,,,,
-finding_aid,Finding Aid,,true
-identifier,Source Identifier,,,,
-format_original,Original Format,,,,
-type,Type,,,DCTERMS.type,
-format,Format,,,,encodingFormat
-language,Language,,,DCTERMS.language,
-2026_transcription,Transcriber,,,,
-rightsstatement,,,,DCTERMS.rights,license
+location,Locations,true,,DCTERMS.coverage,contentLocation
+audio_notes,Audio Notes,,,,
+transcriber,Transcript,,,,
+source,Collection,,,DCTERMS.source,isPartOf
+identifier,Archival Location,,,DCTERMS.identifier,
+reel,Reel,,,,
+rights,Rights,,,DCTERMS.rights,
+type,,,,DCTERMS.type,
+format,,,,DCTERMS.format,encodingFormat
+language,,,,DCTERMS.language,inLanguage
+rightsstatement,,,,,license

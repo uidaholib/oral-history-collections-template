@@ -37,7 +37,7 @@
     var items = "";
     for (var i = 0; i < terms.length; i++) {
         var size = mapSize(terms[i][1]) - 4;
-        items += '<a class="btn btn-outline-primary btn-sm m-1 tagcloud' + size + '"  href="{{ "/browse.html" | relative_url }}#' + encodeURIComponent(terms[i][0]) + '" >' + terms[i][0] + '</a>';
+        items += '<a class="btn btn-outline-primary btn-sm m-1 tagcloud' + size + '"  href="{{ '/browse.html?type=transcript&subject=' | relative_url }}' + encodeURIComponent(terms[i][0]) + '" >' + terms[i][0] + '</a>';
     }
     cloud.innerHTML = items;
 })();
