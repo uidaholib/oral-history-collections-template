@@ -1,14 +1,16 @@
 display_name,stub,dropdown_parent,description
 Home,/,,
-Browse Collection,,,
-People,/browse.html,Browse Collection,See the people interviewed
-Interviews,/browse.html?type=transcript,Browse Collection,See the interviews
-Subjects,/subjects.html,Browse Collection,The most common subjects at a glance
-Places,/locations.html,Browse Collection,The most commonly mentioned locations
-Search Transcripts,,,
-Full Text Search,/search/,Search Transcripts,Search the entire collection
-Topic Index,/topic-index.html,Search Transcripts,"Every person, place and thing named, with every passage"
-Topic Tree,/topic-tree.html,Search Transcripts,Explore index terms from category to passage
-Themes,/themes.html,Search Transcripts,See how the major themes run through the interviews
-Data,/data.html,,
-About,/about.html,,
+People,/browse.html,
+Interviews,/browse.html?type=transcript,
+Browse,
+Subjects,/subjects.html,Browse,The most common subjects at a glance
+Places,/locations.html,Browse,The most commonly mentioned locations
+Data,/data.html,Browse,Data exports and collection metadata,
+Search the Transcripts,,,
+Full Text Search,/search/,Search the Transcripts,Search the entire collection
+Topic Index,/topic-index.html,Search the Transcripts,"Every person, place and thing named, with every passage"
+Topic Tree,/topic-tree.html,Search the Transcripts,Explore index terms from category to passage
+Themes,/themes.html,Search the Transcripts,See how the major themes run through the interviews
+About,
+About the Collection,/about.html,About,"The history and context of the collection"
+Sam Schrager's Forwards,/about/forwards.html,About,Forwards to the Original and 2015 Editions of this colleciton
