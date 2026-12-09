@@ -88,7 +88,9 @@ end
 theme = (YAML.safe_load(File.read('_data/theme.yml'), aliases: true) rescue nil) || {}
 topic_csv = "_data/#{theme['topic-index-data'] || 'topic-index'}.csv"
 terms_at = Hash.new { |h, k| h[k] = [] }
-if !File.exist?(topic_csv) || read_csv(topic_csv).empty?
+if theme['topic-index'] == false
+  puts 'Term filter: off (topic-index: false in _data/theme.yml)'
+elsif !File.exist?(topic_csv) || read_csv(topic_csv).empty?
   puts "No topic index in this collection (#{topic_csv}), so search has no Topic Index filter."
 else
   begin
@@ -126,6 +128,7 @@ digest = Digest::SHA1.new
 digest << File.binread(__FILE__) << File.binread('_data/lcoh.csv')
 transcripts.each { |f| digest << File.binread(File.join(TRANSCRIPTS, f)) }
 digest << JSON.generate(terms_at.map { |k, v| [k, v.sort] }.sort)
+digest << OUT # the hash is kept per output folder, so a build elsewhere (--out) never marks this one up to date
 digest = digest.hexdigest
 if !ARGS['force'] && File.exist?(File.join(OUT, 'pagefind.js')) && File.exist?(HASH_FILE) && File.read(HASH_FILE) == digest
   puts "Search index is up to date (#{OUT}). Use --force to rebuild."
