@@ -5,10 +5,11 @@ Interviews,/browse.html?type=transcript,
 Browse,
 Subjects,/subjects.html,Browse,The most common subjects at a glance
 Places,/locations.html,Browse,The most commonly mentioned locations
-Data,/data.html,Browse,Data exports and collection metadata,
+Data,/data.html,Browse,Data exports and collection metadata in a sortable table
+Timeline,/timeline.html,Browse,Interviews ordered by date they were conducted
 Search the Transcripts,,,
 Full Text Search,/search/,Search the Transcripts,Search the entire collection
-Topic Index,/topic-index.html,Search the Transcripts,"Every person, place and thing named, with every passage"
+Topic Index,/topic-index.html,Search the Transcripts,"People, places, terms and topics, linked to each passage"
 Topic Tree,/topic-tree.html,Search the Transcripts,Explore index terms from category to passage
 Themes,/themes.html,Search the Transcripts,See how the major themes run through the interviews
 About,
