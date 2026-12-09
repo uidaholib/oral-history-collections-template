@@ -549,3 +549,23 @@ $toc-a-color: #191919 !default;
         text-align: center !important;
     }
 }
+/* compound object gallery: "Show N more items" / "Show fewer items" (label follows aria-expanded, which Bootstrap's collapse keeps current) */
+.compound-more-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    &::after {
+        content: "";
+        width: 0.5em;
+        height: 0.5em;
+        border-right: 2px solid currentColor;
+        border-bottom: 2px solid currentColor;
+        transform: translateY(-0.15em) rotate(45deg);
+    }
+    .compound-more-hide { display: none; }
+    &[aria-expanded="true"] {
+        .compound-more-show { display: none; }
+        .compound-more-hide { display: inline; }
+        &::after { transform: translateY(0.1em) rotate(-135deg); }
+    }
+}
