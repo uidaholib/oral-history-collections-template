@@ -1,0 +1,244 @@
+{%- comment -%}
+    The Index tab: one row per section of the interview.
+    Reads from _data/indexes/[objectid].csv or _data/indexes/[object-transcript].csv
+    (columns: time, title, description, and optionally line = the transcript row it starts on).
+
+    Each row: the time (a play button when the recording can seek to it), the title (which hides or
+    shows that section's summary), the summary, and "Read in transcript". Styles: _sass/_ohd.scss.
+{%- endcomment -%}
+
+{%- comment -%} Determine which index file to load {%- endcomment -%}
+{% if page.object-transcript contains ".csv" %}
+    {% assign index_file = page.object-transcript | remove: ".csv" %}
+{% elsif page.object-transcript %}
+    {% assign index_file = page.object-transcript %}
+{% else %}
+    {% assign index_file = page.objectid %}
+{% endif %}
+
+{%- comment -%} Try to load the index data {%- endcomment -%}
+{% assign index_points = site.data.indexes[index_file] %}
+
+{%- comment -%} Only display if we have index data {%- endcomment -%}
+{% if index_points and index_points.size > 0 %}
+{%- assign timed_points = index_points | where_exp: "p", "p.time != blank" -%}
+{%- comment -%} a time can play the recording when the player can seek (mp3, YouTube, SoundCloud, Vimeo) {%- endcomment -%}
+{%- assign index_can_play = false -%}
+{%- if av contains 'mp3' or av contains 'youtube' or av contains 'soundcloud' or av contains 'vimeo' -%}{%- assign index_can_play = true -%}{%- endif -%}
+<div class="interview-index{% if timed_points.size > 0 %} has-times{% endif %}" id="interview-index">
+
+<div class="index-tools d-print-none">
+    <form class="index-search" role="search" aria-label="Search this interview's index" onsubmit="searchIndex(); return false;">
+        <label for="indexSearch" class="visually-hidden">Search this interview's index</label>
+        <input type="search" class="form-control" id="indexSearch" placeholder="Search this index" autocomplete="off" enterkeyhint="search">
+        <button type="submit" class="btn btn-outline-secondary" id="indexSearchButton">Search</button>
+        <button type="button" class="btn btn-link index-clear" id="indexClear" onclick="resetIndexSearch();" hidden>Clear</button>
+    </form>
+    <div class="index-summary">
+        <p class="index-status mb-0" id="index-search-status" role="status" aria-live="polite">{{ index_points.size }} section{% if index_points.size != 1 %}s{% endif %}</p>
+        <button type="button" class="btn btn-link index-summaries-toggle" id="indexSummariesToggle" aria-pressed="false" onclick="toggleSummaries();">Hide summaries</button>
+    </div>
+</div>
+
+<div id="interview-index-content" class="index-list pdf-content">
+    {% for point in index_points %}
+    {%- assign point_time = point.time | remove: "[" | remove: "]" | strip -%}
+    <div class="index-item" data-index-content="{{ point.title | downcase | escape }} {{ point.description | downcase | escape }}">
+        {% if timed_points.size > 0 %}
+        <span class="index-time">
+        {%- if index_can_play and point_time != "" -%}
+            {%- assign time_parts = point_time | split: ":" -%}
+            {%- if time_parts.size == 3 -%}
+                {%- assign hours = time_parts[0] | times: 3600 -%}
+                {%- assign minutes = time_parts[1] | times: 60 -%}
+                {%- assign seconds = time_parts[2] | plus: 0 -%}
+                {%- assign total_seconds = hours | plus: minutes | plus: seconds -%}
+            {%- elsif time_parts.size == 2 -%}
+                {%- assign minutes = time_parts[0] | times: 60 -%}
+                {%- assign seconds = time_parts[1] | plus: 0 -%}
+                {%- assign total_seconds = minutes | plus: seconds -%}
+            {%- else -%}
+                {%- assign total_seconds = time_parts[0] | plus: 0 -%}
+            {%- endif -%}
+            <button type="button" class="timestamp-link index-play" data-timestamp="{{ total_seconds }}"
+                {% if av contains 'mp3' %}onclick="timestampMP3('{{ total_seconds }}');"
+                {% elsif av contains 'youtube' %}onclick="seekTo({{ total_seconds }});"
+                {% elsif av contains 'soundcloud' %}onclick="seekTo({{ total_seconds | times: 1000 }});"
+                {% elsif av contains 'vimeo' %}onclick="vimeoPlayer.setCurrentTime({{ total_seconds }});"{% endif %}
+                aria-label="Play from {{ point_time }}: {{ point.title | escape }}">{{ point_time }}</button>
+        {%- else -%}{{ point_time }}{%- endif -%}
+        </span>
+        {% endif %}
+        <div class="index-main">
+            {% if point.description and point.description != "" %}
+            <h3 class="index-heading"><button type="button" class="index-title-toggle" aria-expanded="true" aria-controls="indexDesc{{ forloop.index }}"><span class="index-title">{{ point.title }}</span></button></h3>
+            <p class="index-description" id="indexDesc{{ forloop.index }}">{{ point.description }}</p>
+            {% else %}
+            <h3 class="index-heading"><span class="index-title">{{ point.title }}</span></h3>
+            {% endif %}
+            <div class="index-actions d-print-none">
+                {% if has_index %}
+                {%- assign start_line = point.line | default: '' | strip -%}
+                <a class="index-line-link"
+                   href="{% if start_line != '' %}?line={{ page.objectid | append: start_line | url_encode }}{% else %}#{% endif %}"
+                   data-object="{{ page.objectid }}" data-line="{{ start_line }}" data-time="{{ point_time }}"
+                   aria-label="Read {{ point.title | escape }} in the transcript"{% if start_line == '' %} hidden{% endif %}>Read in transcript</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% include made-with-note.html text=site.data.theme.transcript-index-made-with class="mt-3 d-print-none" %}
+</div>
+
+<script>
+(function () {
+    // ---- summaries: shown in full; a section's title hides or shows its own, the toolbar button all of them ----
+    function setOpen(item, open) {
+        const toggle = item.querySelector('.index-title-toggle');
+        if (!toggle) return;
+        item.classList.toggle('is-closed', !open);
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    // the toolbar button says what it will do to the sections on show
+    function syncSummariesButton() {
+        const button = document.getElementById('indexSummariesToggle');
+        if (!button) return;
+        const shown = Array.from(document.querySelectorAll('.index-item:not([hidden])')).filter(function (i) { return i.querySelector('.index-title-toggle'); });
+        const anyOpen = shown.some(function (i) { return !i.classList.contains('is-closed'); });
+        button.textContent = anyOpen ? 'Hide summaries' : 'Show summaries';
+        button.setAttribute('aria-pressed', anyOpen ? 'false' : 'true');
+    }
+
+    document.addEventListener('click', function (e) {
+        const toggle = e.target.closest('.index-title-toggle');
+        if (!toggle) return;
+        const item = toggle.closest('.index-item');
+        setOpen(item, item.classList.contains('is-closed'));
+        syncSummariesButton();
+    });
+
+    window.toggleSummaries = function () {
+        const items = Array.from(document.querySelectorAll('.index-item:not([hidden])'));
+        const open = items.every(function (i) { return i.classList.contains('is-closed') || !i.querySelector('.index-title-toggle'); });
+        items.forEach(function (i) { setOpen(i, open); });
+        syncSummariesButton();
+    };
+
+    // ---- search: filters the sections as you type, opens and highlights matching summaries ----
+    function indexStatus(text) { document.getElementById('index-search-status').textContent = text; }
+    function indexSections(total) { return total + ' section' + (total === 1 ? '' : 's'); }
+    function escapeHtml(string) { return string.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+    function escapeRegex(string) { return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+    function highlightText(element, term) {
+        element.innerHTML = escapeHtml(element.textContent).replace(new RegExp('(' + escapeRegex(escapeHtml(term)) + ')', 'gi'), '<mark class="index-highlight">$1</mark>');
+    }
+    function clearMarks() {
+        document.querySelectorAll('.index-item .index-title, .index-item .index-description').forEach(function (el) { el.textContent = el.textContent; });
+    }
+
+    window.searchIndex = function () {
+        const term = document.getElementById('indexSearch').value.toLowerCase().trim();
+        if (!term) { window.resetIndexSearch(); return; }
+        const items = document.querySelectorAll('.index-item');
+        let matches = 0;
+        clearMarks();
+        items.forEach(function (item) {
+            const title = item.querySelector('.index-title');
+            const desc = item.querySelector('.index-description');
+            const hit = item.getAttribute('data-index-content').includes(term);
+            item.hidden = !hit;
+            const inDesc = hit && desc && desc.textContent.toLowerCase().includes(term);
+            item.classList.toggle('desc-match', !!inDesc);
+            if (!hit) return;
+            matches++;
+            if (title.textContent.toLowerCase().includes(term)) highlightText(title, term);
+            if (inDesc) {
+                highlightText(desc, term);
+                // open it so the match shows, and remember to close it again on Clear
+                if (item.classList.contains('is-closed')) { item.dataset.searchOpened = '1'; setOpen(item, true); }
+            }
+        });
+        document.getElementById('indexClear').hidden = false;
+        indexStatus(matches === 0 ? 'No sections match' : matches + ' of ' + indexSections(items.length) + ' match');
+        syncSummariesButton();
+    };
+
+    window.resetIndexSearch = function () {
+        document.getElementById('indexSearch').value = '';
+        document.getElementById('indexClear').hidden = true;
+        const items = document.querySelectorAll('.index-item');
+        items.forEach(function (item) {
+            item.hidden = false;
+            item.classList.remove('desc-match');
+            if (item.dataset.searchOpened) { delete item.dataset.searchOpened; setOpen(item, false); }
+        });
+        clearMarks();
+        indexStatus(indexSections(items.length));
+        syncSummariesButton();
+    };
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const input = document.getElementById('indexSearch');
+        if (input) {
+            let timer;
+            input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(window.searchIndex, 180); });
+        }
+        linkIndexToTranscript();
+    });
+
+    // ---- "Read in transcript": open the Transcript tab at the line a section starts on ----
+    function indexTimeToSeconds(text) {
+        const parts = String(text || '').replace(/[\[\]]/g, '').trim().split(':');
+        if (!parts[0]) return null;
+        let total = 0;
+        for (const part of parts) {
+            const n = Number(part);
+            if (isNaN(n)) return null;
+            total = total * 60 + n;
+        }
+        return total;
+    }
+
+    // An index CSV may give each section's transcript row in a "line" column (first row 0).
+    // Without it, a section is matched to the first transcript line at or after its time.
+    function linkIndexToTranscript() {
+        const links = document.querySelectorAll('.index-line-link');
+        if (!links.length) return;
+        const lines = Array.from(document.querySelectorAll('#contents-container .line'));
+        const stamps = [];
+        lines.forEach(function (el, i) {
+            const cell = el.querySelector('.timestamp');
+            const seconds = cell ? indexTimeToSeconds(cell.textContent) : null;
+            if (seconds !== null) stamps.push([seconds, i]);
+        });
+        links.forEach(function (link, k) {
+            let n = parseInt(link.dataset.line, 10);
+            if (isNaN(n)) {
+                const seconds = indexTimeToSeconds(link.dataset.time);
+                if (seconds !== null) {
+                    const hit = stamps.find(function (s) { return s[0] === seconds; }) || stamps.find(function (s) { return s[0] > seconds; });
+                    if (hit) n = hit[1];
+                } else if (k === 0) {
+                    n = 0; // an opening section with no time starts at the top
+                }
+            }
+            if (isNaN(n) || !lines[n]) { link.hidden = true; return; }
+            link.dataset.line = n;
+            link.href = '?line=' + encodeURIComponent(link.dataset.object + n);
+            link.hidden = false;
+        });
+    }
+
+    document.addEventListener('click', function (e) {
+        const link = e.target.closest('.index-line-link');
+        if (!link || e.metaKey || e.ctrlKey || e.shiftKey || typeof window.scrollToLine !== 'function') return;
+        const n = parseInt(link.dataset.line, 10);
+        if (!isNaN(n) && window.scrollToLine(n)) e.preventDefault();
+    });
+})();
+</script>
+{% endif %}

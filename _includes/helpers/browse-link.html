@@ -1,0 +1,34 @@
+{%- comment -%}
+
+    Link to the browse page filtered to one value of one field.
+        {% include helpers/browse-link.html field="subject" value="bears" %}
+    outputs (no whitespace) e.g. /browse.html?subject=bears
+
+    A facet field (one with a facet_name in _data/config-browse-facets.csv, not a date facet) becomes a facet filter:
+        /browse.html?<field>=<value>
+    Collections whose browse page has record types (People / Interviews / Everything) can add a
+    facet_for column to config-browse-facets.csv, since the browse page
+    (_includes/js/browse-facets-js.html) only applies such a facet when the link also picks its type:
+        transcript -> ?type=transcript&<field>=<value>   (Interviews)
+        person     -> ?<field>=<value>                   (People, the default type)
+        blank      -> ?type=all&<field>=<value>          (Everything)
+    Without a facet_for column no type is added.
+    A field that is not a browse facet becomes a keyword search: ?q=<value> (?type=all&q= with record types)
+
+{%- endcomment -%}
+{%- assign bl_value = include.value | strip -%}
+{%- assign bl_has_types = site.data.config-browse-facets | map: "facet_for" | compact | size -%}
+{%- assign bl_facet = site.data.config-browse-facets | where: "field", include.field | first -%}
+{%- if bl_facet and bl_facet.facet_name and bl_facet.date_field != "true" -%}
+  {%- assign bl_type = "" -%}
+  {%- if bl_has_types > 0 -%}
+    {%- assign bl_for = bl_facet.facet_for | strip -%}
+    {%- if bl_for == "transcript" -%}{%- assign bl_type = "type=transcript&" -%}
+    {%- elsif bl_for == "person" -%}{%- assign bl_type = "" -%}
+    {%- else -%}{%- assign bl_type = "type=all&" -%}{%- endif -%}
+  {%- endif -%}
+  {%- capture bl_url -%}/browse.html?{{ bl_type }}{{ include.field }}={{ bl_value | url_encode }}{%- endcapture -%}
+{%- else -%}
+  {%- capture bl_url -%}/browse.html?{% if bl_has_types > 0 %}type=all&{% endif %}q={{ bl_value | url_encode }}{%- endcapture -%}
+{%- endif -%}
+{{- bl_url | relative_url -}}

@@ -16,7 +16,8 @@
 #      page can list everything without JavaScript, and site.data.topic_index_interviews
 #      (objectid => number of subjects) so an interview page knows whether to offer its list.
 #
-# With no _data/topic-index.csv the plugin does nothing and the pages show nothing.
+# With no _data/topic-index.csv, or with topic-index: false in _data/theme.yml, the plugin does nothing
+# and the pages show nothing (the search page's Topic Index filter goes too).
 # tools/transcript-prep/ builds the CSV and the transcripts' terms column; the matching
 # rules below are mirrored in its js/concepts.js.
 #
@@ -34,6 +35,7 @@
 # Optional settings in _data/theme.yml (defaults shown):
 #   topic-index-data: topic-index
 #   topic-index-transcripts: transcripts
+#   topic-index-definitions: topic-list   (tag, term, definition CSV; see apply_definitions)
 #   topic-index-speaker-field: speaker
 #   topic-index-timestamp-field: timestamp
 #   topic-index-words-field: words
@@ -103,6 +105,7 @@ module TopicIndex
     DEFAULTS = {
       'topic-index-data' => 'topic-index',
       'topic-index-transcripts' => 'transcripts',
+      'topic-index-definitions' => 'topic-list',
       'topic-index-speaker-field' => 'speaker',
       'topic-index-timestamp-field' => 'timestamp',
       'topic-index-words-field' => 'words',
@@ -118,11 +121,16 @@ module TopicIndex
       @cfg = DEFAULTS.merge(theme.select { |key, value| DEFAULTS.key?(key) && !value.nil? })
       @context = @cfg['topic-index-context-words'].to_i
 
+      # turned off in theme.yml: build nothing, so the page, the "In this interview" list and the
+      # search page's Topic Index filter all go (site.data.topic_index stays unset)
+      return if theme['topic-index'] == false
+
       rows = site.data[@cfg['topic-index-data']]
       # no topic index in this collection: nothing to build, and nothing to warn about
       return unless rows.is_a?(Array)
 
       tags = parse_tags(rows)
+      apply_definitions(site, tags)
       lookup = build_lookup(tags)
       @exclusions = build_exclusions(tags)
       occurrences = Hash.new { |hash, key| hash[key] = [] }
@@ -216,6 +224,38 @@ module TopicIndex
         end
       end
       tags.values.each { |tag| tag.delete('by_key') }
+    end
+
+    # Definitions kept in a separate CSV (tag, term, definition; _data/topic-list.csv by
+    # default, "topic-index-definitions" in theme.yml) fill in terms that have none of their
+    # own. A definition written inline ("Term: ...") in the topic index CSV always wins.
+    # Matched on tag + term, else on term alone; unmatched rows are reported.
+    def apply_definitions(site, tags)
+      rows = site.data[@cfg['topic-index-definitions'].to_s]
+      return unless rows.is_a?(Array)
+
+      by_pair = {}
+      by_term = {}
+      tags.each do |tag|
+        tag['terms'].each do |term|
+          by_pair[[normalize(tag['tag']), term['key']]] = term
+          (by_term[term['key']] ||= []) << term
+        end
+      end
+      missed = []
+      rows.each do |row|
+        definition = row['definition'].to_s.strip
+        key = normalize(match_text(row['term'].to_s.strip))
+        next if definition.empty? || key.empty?
+
+        targets = [by_pair[[normalize(row['tag']), key]]].compact
+        targets = by_term.fetch(key, []) if targets.empty?
+        missed << row['term'] if targets.empty?
+        targets.each { |term| term['definition'] ||= definition }
+      end
+      return if missed.empty?
+
+      Jekyll.logger.warn 'Topic Index:', "no subject for definition(s): #{missed.join(', ')}"
     end
 
     # "Boise (Ada County)" matches transcripts as "Boise"; the note is display-only.

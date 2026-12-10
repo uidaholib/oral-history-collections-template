@@ -4,10 +4,10 @@ Browse Collection
 Browse All Items,/browse.html,Browse Collection,See interviews and materials
 Subjects,/subjects.html,Browse Collection,The most common subjects at a glance
 Places,/locations.html,Browse Collection,The most commonly mentioned locations
-Search Transcripts,
-Full Text Search,/search/,Search Transcripts,Search the entire collection
-Topic Index,/topic-index.html,Search Transcripts,"Every person, place and thing named, with every passage"
-Themes,/themes.html,Search Transcripts,See how the major themes run through the interviews
+Search the Transcripts,,,
+Full Text Search,/search/,Search the Transcripts,Search the entire collection
+Topic Index,/topic-index.html,Search the Transcripts,"People, places, terms and topics, linked to each passage"
+Themes,/themes.html,Search the Transcripts,See how the major themes run through the interviews
 Map,/map.html,,
 Data,/data.html,,
 About,/about.html,,

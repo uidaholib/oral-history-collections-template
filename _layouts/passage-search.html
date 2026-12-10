@@ -1,13 +1,13 @@
 ---
 # Full-text passage search (Pagefind), laid out like Browse: search box, active-filter chips,
 # a Filters sidebar (offcanvas on small screens) and results. Results are grouped by interview.
-# The index is built by utilities/build-search-index.mjs (rake search_index), one record per passage.
+# The index is built by utilities/build_search_index.rb (rake search_index), one record per passage.
 # Script: _includes/js/passage-search-js.html
 layout: page
 ---
 {%- include transcript/topic-colors.html -%}
 {%- assign base = '/' | relative_url -%}
-<div id="ps-root" data-base="{{ base }}" data-index="{{ '/topic-index.html' | relative_url }}">
+<div id="ps-root" data-base="{{ base }}" data-items="{{ site.data.topic_index_item_base | default: '/items/' | relative_url }}" data-index="{{ '/topic-index.html' | relative_url }}"{% if site.data.topic_index and site.data.topic_index.size > 0 %} data-has-topic-index{% endif %}>
   {{ content }}
 
   <form role="search" aria-label="Search the interviews" id="ps-form" class="mt-3">

@@ -14,6 +14,16 @@ search-and-filters: true ## true/false --> determines if the search and filter o
 search-and-filters-sticky: true ## true/false --> determines if the search and filter options are sticky to the top of the page as a user scrolls down a transcript
 
 ##########
+# "How this was made" notes (optional). Leave blank for no note. Fill one in to tell readers how a layer was made,
+# e.g. "Coded by hand by project staff" or "Drafted with an AI model, then reviewed and corrected by project staff".
+# It appears as a short note on the Topic Visualization page, the Index tab and the Topic Index page.
+# made-with-link: a page that says more (e.g. /about.html#methods); leave blank for none.
+themes-made-with:
+transcript-index-made-with:
+topic-index-made-with:
+made-with-link:
+
+##########
 # Visualization page / Oral History as Data Options 
 # 
 as-data: true ## true/false --> determines if the "As Data" button and modal that pops up if you click it will appear at the top right of the visualization page
@@ -33,9 +43,10 @@ topic-viz-row-label: name ## name / title --> name = one row per person (from pe
 #
 # A topic index lists the specific people, places and things that come up in the interviews, each with the names
 # gathered under it, and links to every passage. It is built from _data/topic-index.csv (tools/transcript-prep can
-# write it) by _plugins/topic_index.rb. Without that file these options do nothing.
+# write it) by _plugins/topic_index.rb. Without that file these options do nothing. It also feeds the
+# "Topic Index" filter of passage search (see docs/passage_search.md).
 # (The tree and list pages are separate: see Topic Tree below, which uses _data/subject-map.csv.)
-topic-index: true ## true/false --> false if you remove the Topic Index page (pages/topic-index.md); interview pages then stop linking to it
+topic-index: true ## true/false --> false turns the Topic Index off: the page shows a notice and search drops its Topic Index filter
 subject-drawer: true ## true/false --> determines if interview pages offer "In this interview", a list of the subjects mentioned there that the reader calls up
 topic-index-data: topic-index ## name of the topic index CSV in _data (no extension)
 topic-index-output: assets/data/topic-index ## where the Topic Index's per-category and per-interview JSON files are written
@@ -138,6 +149,9 @@ topic-tree-output: assets/data/topic-tree # where the per-tag JSON files are wri
 metadata-export-fields: "title,creator,interviewer,date,description,subject,location,latitude,longitude,source,identifier,type,format,language,rightsstatement,rights,display_template,object_location,image_small,image_thumb,pdf,bio"
 # generate a facets list for given fields, comma delimited
 metadata-facets-fields: "subject,interviewer,location,format"
+# which records the table on the Data page lists: a display_template value (e.g. transcript = interviews only), or blank for every record
+# _data/config-table.csv picks its columns; the column "narrator" gives the person_name of the record named by personid
+data-table-template:
 
 ##########
 # Compound Objects 

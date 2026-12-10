@@ -4,6 +4,6 @@ layout: visualization
 permalink: /themes.html
 ---
 
-## Browse Themes
+## Themes
 
-Use this word cloud visualization to browse themes that appear throughout the collection.
+Select a theme to see where it comes up across the interviews. Select a mark to open that moment in the interview, or view and print the related passages below.

@@ -17,6 +17,8 @@ Gemfile.lock
 # Ignore objects directory to avoid committing binary files (other than demo files)
 # if you would like to commit your objects to github, delete the line below!
 objects/
+
+.venv
 # Passage search index, built by `rake search_index` straight into _site/pagefind
 pagefind/
 .cache/

@@ -24,7 +24,7 @@
 <script type="module">
 (function () {
   var root = document.getElementById('ps-root');
-  var base = root.dataset.base, SHOWN = 4, GROUPS = 10, FILTER_AT = 30, INDEX_URL = root.dataset.index;
+  var base = root.dataset.base, itemBase = root.dataset.items, SHOWN = 4, GROUPS = 10, FILTER_AT = 30, INDEX_URL = root.dataset.index;
   var colors = JSON.parse(document.getElementById('ps-colors').textContent);
   var el = {
     q: document.getElementById('ps-q'), explore: document.getElementById('ps-explore'),
@@ -52,6 +52,12 @@
     if (pf) return pf;
     try { pf = await import(base + 'pagefind/pagefind.js'); await pf.init(); totals = await pf.filters(); }
     catch (e) { pf = null; el.msg.textContent = 'Search is not available here. Build the search index first (rake search_index).'; throw e; }
+    // a hint for whoever builds the site (localhost only): the collection has a topic index, but this
+    // search index was built before it was, so the optional Topic Index filter is missing
+    if ('hasTopicIndex' in root.dataset && !Object.keys(totals.term || {}).length && /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(location.hostname) && !document.getElementById('ps-term-note')) {
+      el.facets.insertAdjacentHTML('afterend', '<p id="ps-term-note" class="small text-body-secondary">Developer note (localhost only): ' +
+        'this collection has a topic index, but the search index was built without it. Run <code>rake search_index</code> after a site build to add a Topic Index filter.</p>');
+    }
     return pf;
   }
   // theme and term narrow (all); interview is "any" since a passage belongs to one interview.
@@ -174,7 +180,7 @@
   function passageHtml(d) {
     var m = d.meta || {};
     // the link to the passage's line is built from the record's meta (the index builder stores interview and row)
-    var url = (m.row != null ? base + 'items/' + m.interview + '.html?line=' + encodeURIComponent(m.interview + m.row) : d.url) + (cur.q ? '&q=' + encodeURIComponent(cur.q) : '');
+    var url = (m.row != null ? itemBase + m.interview + '.html?line=' + encodeURIComponent(m.interview + m.row) : d.url) + (cur.q ? '&q=' + encodeURIComponent(cur.q) : '');
     // the passage itself is in meta.text (the indexed content also has the term names appended)
     var text = m.text != null ? m.text : (m.len ? d.content.slice(0, +m.len) : d.content);
     return '<li class="ps-passage"><blockquote><p class="mb-0">' + markup(text) + '</p></blockquote>' +
@@ -202,7 +208,7 @@
     all.sort(function (a, b) { return (+(a.meta || {}).row || 0) - (+(b.meta || {}).row || 0); });
     var first = all.slice(0, SHOWN);
     var m0 = first[0].meta || {};
-    if (m0.interview) sec.querySelector('.ps-title').innerHTML = '<a href="' + esc(base + 'items/' + m0.interview + '.html' + (cur.q ? '?q=' + encodeURIComponent(cur.q) : '')) + '">' + esc(g.title) + '</a>' + (m0.year ? ' <span class="ps-n">' + esc(m0.year) + '</span>' : '');
+    if (m0.interview) sec.querySelector('.ps-title').innerHTML = '<a href="' + esc(itemBase + m0.interview + '.html' + (cur.q ? '?q=' + encodeURIComponent(cur.q) : '')) + '">' + esc(g.title) + '</a>' + (m0.year ? ' <span class="ps-n">' + esc(m0.year) + '</span>' : '');
     ul.innerHTML = first.map(passageHtml).join('');
     if (all.length > SHOWN) {
       var btn = document.createElement('button');
