@@ -192,7 +192,8 @@
   }
 
   function setQuery(text) {
-    var q = (text || '').trim();
+    // a quoted search from the search page ("Payne Sly") arrives with its quotes; this search is already a phrase
+    var q = (text || '').trim().replace(/^["“”]+|["“”]+$/g, '').trim();
     if (!q) { clearAll(); return; }
     clearMarks();
     state.topic = null;
