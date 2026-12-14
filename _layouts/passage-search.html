@@ -1,76 +1,88 @@
 ---
-# Full-text passage search (Pagefind), laid out like Browse: search box, active-filter chips,
-# a Filters sidebar (offcanvas on small screens) and results. Results are grouped by interview.
+# Full Text Search: every passage in the interviews (Pagefind).
+# Quiet on arrival: a search box (in the results column, centered on the page when the filters are hidden), a few example searches and the way to the Topic Index and Browse.
+# Filters (index entry, theme, interview) sit in a column to the left of the results on large screens,
+# shown by default with every group collapsed (the reader can hide the column; that choice is kept for
+# the session), and in an offcanvas from the left below that. Results are grouped by interview,
+# and a query that names a Topic Index entry is offered that entry above the results.
 # The index is built by utilities/build_search_index.rb (rake search_index), one record per passage.
-# Script: _includes/js/passage-search-js.html
+# Script: _includes/js/passage-search-js.html   Styles: _sass/_search.scss, _sass/_passages.scss
 layout: page
 ---
 {%- include transcript/topic-colors.html -%}
 {%- assign base = '/' | relative_url -%}
-<div id="ps-root" data-base="{{ base }}" data-items="{{ site.data.topic_index_item_base | default: '/people/' | relative_url }}" data-index="{{ '/topic-index.html' | relative_url }}"{% if site.data.topic_index and site.data.topic_index.size > 0 %} data-has-topic-index{% endif %}>
+{%- assign si_output = site.data.theme.topic-index-output | default: 'assets/data/topic-index' -%}
+{%- assign has_index = false -%}{%- if site.data.topic_index and site.data.topic_index.size > 0 -%}{%- assign has_index = true -%}{%- endif -%}
+<div id="ps-root" data-base="{{ base }}" data-items="{{ site.data.topic_index_item_base | default: '/people/' | relative_url }}" data-index="{{ '/topic-index.html' | relative_url }}"{% if has_index %} data-has-topic-index data-entries="{{ '/' | append: si_output | append: '/entries.json' | replace: '//', '/' | relative_url }}"{% endif %} data-filters="open">
   {{ content }}
 
-  <form role="search" aria-label="Search the interviews" id="ps-form" class="mt-3">
-    <label for="ps-q" class="form-label">Search every passage in the interviews</label>
-    <div class="input-group input-group-lg browse-search-group">
-      <input id="ps-q" type="search" class="form-control" autocomplete="off" enterkeyhint="search">
-      <button class="btn btn-primary" type="submit">Search</button>
-    </div>
-  </form>
-
-  <div id="ps-active" class="d-flex flex-wrap align-items-center gap-2 my-3" hidden>
-    <span id="ps-active-label">Active filters:</span>
-    <ul id="ps-chips" class="list-unstyled d-flex flex-wrap gap-2 mb-0" aria-labelledby="ps-active-label"></ul>
-    <button type="button" id="ps-clear" class="btn btn-sm btn-link">Clear all</button>
-  </div>
-
-  <div class="row mt-3">
-    <div class="col-lg-3">
-      <button type="button" class="btn btn-outline-secondary d-lg-none mb-3" data-bs-toggle="offcanvas" data-bs-target="#ps-filters" aria-controls="ps-filters">Filters <span id="ps-filter-count"></span></button>
-      <aside class="offcanvas-lg offcanvas-start" tabindex="-1" id="ps-filters" aria-labelledby="ps-filters-heading">
-        <div class="offcanvas-header justify-content-end">
-          <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#ps-filters" aria-label="Close filters"></button>
+  <div class="ps-layout">
+    <aside class="offcanvas-lg offcanvas-start ps-filters" tabindex="-1" id="ps-filters" aria-labelledby="ps-filters-heading">
+      <div class="offcanvas-header">
+        <h2 id="ps-filters-heading" class="ps-filters-heading">Filters</h2>
+        <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#ps-filters" aria-label="Close filters"></button>
+        <button type="button" class="ps-close d-none d-lg-inline-block" id="ps-close-filters">Hide filters</button>
+      </div>
+      <div class="offcanvas-body">
+        <div class="ps-filters-tools">
+          <button type="button" class="ps-clear" id="ps-clear-filters" hidden>Clear filters</button>
         </div>
-        <div class="offcanvas-body d-block">
-          <h2 id="ps-filters-heading" class="h4">Filters</h2>
-          <div id="ps-facets"></div>
-        </div>
-      </aside>
-    </div>
+        <div id="ps-facets"></div>
+      </div>
+    </aside>
 
-    <section class="col-lg-9" aria-labelledby="ps-results-heading">
-      {%- if site.data.topic_index and site.data.topic_index.size > 0 %}
-      <div id="ps-explore">
-        <div class="ps-band mb-4" role="region" aria-labelledby="ps-names-h">
-          <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2">
-            <h2 class="h4 mb-1" id="ps-names-h">Topic Index</h2>
-            <span><a href="{{ '/topic-index.html' | relative_url }}">Open the index &rarr;</a></span>
+    <div class="ps-main">
+      <form role="search" aria-label="Search the interviews" id="ps-form" class="ps-form">
+        <label for="ps-q" class="form-label">Search every passage in the interviews</label>
+        <div class="ps-form-row">
+          <div class="input-group input-group-lg">
+            <input id="ps-q" type="search" class="form-control" autocomplete="off" enterkeyhint="search">
+            <button class="btn btn-primary" type="submit">Search</button>
           </div>
-          <p class="text-body-secondary mb-2">Names that come up across the interviews. Select one to read its passages.</p>
-          <ul class="list-unstyled d-flex flex-wrap gap-2 mb-0" id="ps-top-terms"></ul>
+          <button type="button" class="ps-filters-btn" id="ps-filters-btn" aria-controls="ps-filters" aria-expanded="true">
+            <svg class="bi" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M11.5 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M9.05 3a2.5 2.5 0 0 1 4.9 0H16v1h-2.05a2.5 2.5 0 0 1-4.9 0H0V3zM4.5 7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M2.05 8a2.5 2.5 0 0 1 4.9 0H16v1H6.95a2.5 2.5 0 0 1-4.9 0H0V8zm9.45 4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m-2.45 1a2.5 2.5 0 0 1 4.9 0H16v1h-2.05a2.5 2.5 0 0 1-4.9 0H0v-1z"/></svg>
+            Filters<span class="ps-filter-count" id="ps-filter-count" hidden></span>
+          </button>
         </div>
-        <p class="mb-0"><a href="{{ '/topic-visualization.html' | relative_url }}">See where each theme comes up across the interviews &rarr;</a></p>
-      </div>
-      {%- endif %}
+      </form>
 
-      <div id="ps-results-head" class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3" hidden>
-        <h2 id="ps-results-heading" class="h4 mb-0" tabindex="-1" role="status" aria-live="polite">Results</h2>
-        <div class="d-flex align-items-center gap-2">
-          <label for="ps-sort" class="text-nowrap">Sort by</label>
-          <select id="ps-sort" class="form-select">
-            <option value="count">Most passages</option>
-            <option value="alpha">Interview A–Z</option>
-          </select>
-        </div>
+      <div id="ps-landing" class="ps-landing">
+        <p class="ps-try d-none" id="ps-try" hidden><span class="ps-try-label">Try:</span> <span id="ps-try-links"></span></p>
+        <ul class="ps-signposts list-unstyled">
+          {%- if has_index %}
+          <li>Look up a person, place or subject in the <a href="{{ '/topic-index.html' | relative_url }}">Topic Index</a></li>
+          {%- endif %}
+          <li>Find interviewees by name, place or date in <a href="{{ '/browse.html' | relative_url }}">Browse</a></li>
+        </ul>
       </div>
-      <div id="ps-results"></div>
-      <div class="text-center my-4"><button type="button" class="btn btn-outline-primary" id="ps-more" hidden>Show more interviews</button></div>
-      <div id="ps-msg" class="text-body-secondary" role="status"></div>
-    </section>
+
+      <section aria-labelledby="ps-results-heading">
+        <div id="ps-active" class="ps-active" hidden>
+          <span id="ps-active-label" class="visually-hidden">Searching for</span>
+          <ul id="ps-chips" class="list-unstyled" aria-labelledby="ps-active-label"></ul>
+          <button type="button" id="ps-clear" class="ps-clear">Clear all</button>
+        </div>
+        <div id="ps-results-head" class="ps-results-head" hidden>
+          <h2 id="ps-results-heading" class="ps-results-heading" tabindex="-1" role="status" aria-live="polite">Results</h2>
+          <div class="ps-sort">
+            <label for="ps-sort">Sort by</label>
+            <select id="ps-sort" class="form-select form-select-sm">
+              <option value="count">Most passages</option>
+              <option value="alpha">Interview A–Z</option>
+            </select>
+          </div>
+        </div>
+        <div id="ps-suggest" class="ps-suggest" hidden></div>
+        <div id="ps-results"></div>
+        <button type="button" class="btn btn-outline-dark ps-more" id="ps-more" hidden>Show more interviews</button>
+        <div id="ps-msg" class="ps-msg" role="status"></div>
+      </section>
+    </div>
   </div>
 
   <script type="application/json" id="ps-colors">{
     {%- for f in site.data.filters -%}{%- assign ci = forloop.index0 | modulo: 20 -%}{{ f.tag | downcase | jsonify }}: {{ topic-palette[ci] | jsonify }}{% unless forloop.last %},{% endunless %}{%- endfor -%}
   }</script>
 </div>
+{%- if has_index -%}{%- include js/topic-index-match.html -%}{%- endif -%}
 {%- include js/passage-search-js.html -%}

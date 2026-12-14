@@ -14,6 +14,10 @@
 /* set up base variable to override from cb.scss */
 $link-color-base: "" !default;
 $theme-colors: () !default;
+/* text color for outline buttons and text classes whose own color is too light to read on white (e.g. gold) */
+$text-color-base: #191919 !default;
+/* focus ring for outline buttons (a light color's own ring fails non-text contrast) */
+$focus-color-base: #008080 !default;
 
 /* variables needed from Bootstrap */ 
 
@@ -192,7 +196,9 @@ $_luminance-list: .0008 .001 .0011 .0013 .0015 .0017 .002 .0022 .0025 .0027 .003
     }
 }
 
-/* custom mixin to create btn-outline */
+/* custom mixin to create btn-outline
+   A color with less than 4.5:1 contrast on white (gold) can't be the text or the only
+   boundary: those buttons get dark text and a dark border, and fill with the color on hover. */
 @mixin theme-button-outline(
         $color,
         $color-hover: color-contrast($color),
@@ -200,18 +206,23 @@ $_luminance-list: .0008 .001 .0011 .0013 .0015 .0017 .002 .0022 .0025 .0027 .003
         $active-border: $color,
         $active-color: color-contrast($active-background)
     ) {
-    color: $color;
-    border-color: $color;
+    $readable: contrast-ratio($white, $color) >= 4.5;
+    $ink: if($readable, $color, $text-color-base);
+    $ring: if($readable, $color, $focus-color-base);
+    color: $ink;
+    border-color: $ink;
 
     &:hover {
         color: $color-hover;
         background-color: $active-background;
-        border-color: $active-border;
+        border-color: if($readable, $active-border, $ink);
     }
 
     .btn-check:focus + &,
-    &:focus {
-        box-shadow: 0 0 0 $btn-focus-width rgba($color, .5);
+    .btn-check:focus-visible + &,
+    &:focus,
+    &:focus-visible {
+        box-shadow: 0 0 0 $btn-focus-width rgba($ring, .5);
     }
 
     .btn-check:checked + &,
@@ -221,16 +232,18 @@ $_luminance-list: .0008 .001 .0011 .0013 .0015 .0017 .002 .0022 .0025 .0027 .003
     &.dropdown-toggle.show {
         color: $active-color;
         background-color: $active-background;
-        border-color: $active-border;
+        border-color: if($readable, $active-border, $ink);
 
         &:focus {
-            box-shadow: 0 0 0 $btn-focus-width rgba($color, .5);
+            box-shadow: 0 0 0 $btn-focus-width rgba($ring, .5);
         }
     }
 }
 
 /* custom mixin to create text color variants */
 @mixin theme-text($parent, $color) {
+    /* a color too light to read on white (gold) falls back to the text color */
+    @if contrast-ratio($white, $color) < 4.5 { $color: $text-color-base; }
     #{$parent} {
         color: $color !important;
     }

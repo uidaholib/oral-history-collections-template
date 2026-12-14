@@ -531,6 +531,7 @@ module TopicIndex
       end
 
       relate(tags, lines)
+      site.static_files << GeneratedFile.new(site, out_dir, 'entries.json', entries_json(tags))
 
       interviews.each do |id, found|
         payload = {
@@ -565,6 +566,18 @@ module TopicIndex
           end
         }
       end).gsub('</', '<\/')
+    end
+
+    # A small list of every subject with passages, for the full text search page to suggest
+    # index entries that match a query (by name or by a name gathered under it).
+    # Fields: id (category-slug/key, as in ?term=), label, includes, passages, interviews.
+    def entries_json(tags)
+      list = tags.flat_map do |tag|
+        tag['terms'].select { |term| term['count'].to_i.positive? }.map do |term|
+          [tag['slug'] + '/' + term['key'], term['label'], Array(term['includes']), term['count'], term['interviews']]
+        end
+      end
+      JSON.generate({ 'fields' => %w[id label includes count interviews], 'terms' => list })
     end
 
     # "See also": the subjects that most often come up on the same lines as this one.

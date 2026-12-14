@@ -1,62 +1,54 @@
-{%- comment -%} Passage search page script (layout: passage-search).
-  Pagefind loads only the index pieces a query needs. Filters (theme, interview) are Pagefind filters; their
-  counts come back with every search. Results are grouped by interview: the group list comes from the interview
-  counts, and each group's passages are fetched only when the group is drawn. {%- endcomment -%}
-<style>
-#ps-root [hidden] { display: none !important; } /* beats d-flex on rows that start hidden */
-    .ps-band { border-left: 4px solid var(--bs-primary, #0d6efd); padding-left: 1rem; }
-  .ps-n { opacity: .65; font-size: .85em; }
-  .ps-dot { display: inline-block; width: .7em; height: .7em; border-radius: 50%; margin-right: .35em; flex: none; }
-  .ps-facet-label { display: flex; align-items: baseline; }
-  .ps-chip { display: inline-flex; align-items: center; gap: .4rem; border: 1px solid var(--bs-border-color, #ccc); border-radius: 2rem; background: var(--bs-body-bg, #fff); padding: .15rem .35rem .15rem .75rem; font-size: .9rem; }
-  .ps-chip button { border: 0; background: none; font-size: 1.1rem; line-height: 1; padding: 0 .35rem; color: inherit; }
-  .ps-interview { margin-bottom: 1.5rem; border: 1px solid var(--bs-border-color, #dee2e6); border-radius: .5rem; overflow: hidden; }
-  .ps-interview > header { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .75rem 1rem; background: var(--bs-tertiary-bg, #f4f5f7); border-bottom: 1px solid var(--bs-border-color, #dee2e6); }
-  .ps-interview h3 { margin: 0; font-size: 1.15rem; }
-  .ps-interview ul { padding: 1rem 1rem 0; margin: 0; }
-  .ps-interview .ps-foot { padding: 0 1rem 1rem; }
-  .ps-passage { margin-bottom: .85rem; padding: .7rem .9rem; border: 1px solid var(--bs-border-color, #dee2e6); border-radius: .4rem; background: var(--bs-body-bg, #fff); }
-  .ps-passage blockquote { margin: 0; font-size: .94rem; line-height: 1.55; }
-  .ps-passage mark { padding: 0 .1em; font-weight: 600; }
-  .ps-cite { margin: .45rem 0 0; font-size: .84rem; color: var(--bs-secondary-color, #555); }
-  .ps-cite .ps-dot { margin-left: .5rem; }
-</style>
+{%- comment -%} Full Text Search page script (layout: passage-search). Styles: _sass/_search.scss, _sass/_passages.scss.
+  Pagefind loads only the index pieces a query needs. Filters (theme, index entry, interview) are Pagefind filters;
+  their counts come back with every search. They live in a column to the left of the results on large screens, shown
+  by default with each group collapsed (hiding it is kept for the session), and in an offcanvas below that.
+  Results are grouped by interview: the group list comes from the interview counts, and each group's passages are
+  fetched only when the group is drawn. A query that names a Topic Index entry (by its name or a name gathered under
+  it) is offered that entry above the results, from <topic-index-output>/entries.json, matched by
+  _includes/js/topic-index-match.html as the Topic Index page matches. {%- endcomment -%}
 <script type="module">
 (function () {
   var root = document.getElementById('ps-root');
-  var base = root.dataset.base, itemBase = root.dataset.items, SHOWN = 4, GROUPS = 10, FILTER_AT = 30, INDEX_URL = root.dataset.index;
+  var base = root.dataset.base, itemBase = root.dataset.items, INDEX_URL = root.dataset.index, ENTRIES_URL = root.dataset.entries;
+  var SHOWN = 4, GROUPS = 10, FILTER_AT = 30, TRY = 5, SUGGEST = 3;
   var colors = JSON.parse(document.getElementById('ps-colors').textContent);
+  var $ = function (id) { return document.getElementById(id); };
   var el = {
-    q: document.getElementById('ps-q'), explore: document.getElementById('ps-explore'),
-    facets: document.getElementById('ps-facets'), active: document.getElementById('ps-active'), chips: document.getElementById('ps-chips'),
-    head: document.getElementById('ps-results-head'), heading: document.getElementById('ps-results-heading'), sort: document.getElementById('ps-sort'),
-    out: document.getElementById('ps-results'), more: document.getElementById('ps-more'), msg: document.getElementById('ps-msg'), count: document.getElementById('ps-filter-count')
+    q: $('ps-q'), landing: $('ps-landing'), tryRow: $('ps-try'), tryLinks: $('ps-try-links'),
+    facets: $('ps-facets'), active: $('ps-active'), chips: $('ps-chips'), suggest: $('ps-suggest'),
+    head: $('ps-results-head'), heading: $('ps-results-heading'), sort: $('ps-sort'),
+    out: $('ps-results'), more: $('ps-more'), msg: $('ps-msg'), count: $('ps-filter-count'),
+    panel: $('ps-filters'), panelBtn: $('ps-filters-btn'), clearFilters: $('ps-clear-filters'), closeFilters: $('ps-close-filters')
   };
-  // size: values shown before "Show all". Topic Index = the most-used Topic Index terms.
+  // size: values shown before "Show all". Index entries: the most-used Topic Index entries only (TOP_TERMS in the index builder).
+  // All start collapsed: the column shows three headings until the reader opens one.
   var FACETS = [
-    { key: 'term', label: 'Topic Index', plural: 'topics and terms', open: true, size: 10 },
-    { key: 'theme', label: 'Theme', plural: 'themes', open: true, size: 99 },
-    { key: 'interview', label: 'Interview', plural: 'interviews', open: true, size: 8 }
+    { key: 'term', label: 'Index entry', note: 'most common', plural: 'index entries', open: false, size: 10 },
+    { key: 'theme', label: 'Theme', plural: 'themes', open: false, size: 99 },
+    { key: 'interview', label: 'Interview', plural: 'interviews', open: false, size: 8 }
   ];
+  var KIND = { theme: 'Theme', term: 'Index', interview: 'Interview' };
   var state = { q: '', theme: [], term: [], interview: [], sort: 'count' };
   var ui = { theme: { showAll: false, filter: '' }, term: { showAll: false, filter: '' }, interview: { showAll: false, filter: '' } };
-  var pf = null, totals = {}, counts = {}, groups = [], drawn = 0, run = 0, cur = null;
+  var pf = null, totals = {}, counts = {}, groups = [], drawn = 0, run = 0, cur = null, entries = null;
   var collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 
   function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
   function plural(n, w) { return n.toLocaleString() + ' ' + w + (n === 1 ? '' : 's'); }
-  function colorOf(t) { return colors[String(t).toLowerCase()] || '#999'; }
-  function hasFilters() { return state.q || state.theme.length || state.term.length || state.interview.length; }
+  function colorOf(t) { return colors[String(t).toLowerCase()] || 'transparent'; }
+  function dot(t) { return '<span class="passage-dot" style="background:' + esc(colorOf(t)) + '" aria-hidden="true"></span>'; }
+  function nFilters() { return state.theme.length + state.term.length + state.interview.length; }
+  function hasFilters() { return state.q || nFilters(); }
 
   async function load() {
     if (pf) return pf;
     try { pf = await import(base + 'pagefind/pagefind.js'); await pf.init(); totals = await pf.filters(); }
     catch (e) { pf = null; el.msg.textContent = 'Search is not available here. Build the search index first (rake search_index).'; throw e; }
     // a hint for whoever builds the site (localhost only): the collection has a topic index, but this
-    // search index was built before it was, so the optional Topic Index filter is missing
-    if ('hasTopicIndex' in root.dataset && !Object.keys(totals.term || {}).length && /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(location.hostname) && !document.getElementById('ps-term-note')) {
-      el.facets.insertAdjacentHTML('afterend', '<p id="ps-term-note" class="small text-body-secondary">Developer note (localhost only): ' +
-        'this collection has a topic index, but the search index was built without it. Run <code>rake search_index</code> after a site build to add a Topic Index filter.</p>');
+    // search index was built before it was, so the optional index entry filter is missing
+    if ('hasTopicIndex' in root.dataset && !Object.keys(totals.term || {}).length && /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(location.hostname) && !$('ps-term-note')) {
+      el.facets.insertAdjacentHTML('afterend', '<p id="ps-term-note" class="ps-facet-hint">Developer note (localhost only): ' +
+        'this collection has a topic index, but the search index was built without it. Run <code>rake search_index</code> after a site build to add the index entry filter.</p>');
     }
     return pf;
   }
@@ -87,48 +79,109 @@
     var s = p.toString(); history.replaceState(null, '', location.pathname + (s ? '?' + s : ''));
   }
 
+  // ---- the filter panel: a column on large screens, an offcanvas below ----
+  var wide = window.matchMedia('(min-width: 992px)');
+  var STORE = 'ps-filters';
+  // shown unless the reader hid it this session
+  function storedOpen() { try { return sessionStorage.getItem(STORE) !== 'closed'; } catch (e) { return true; } }
+  function setColumn(open, focus) {
+    root.dataset.filters = open ? 'open' : 'closed';
+    el.panelBtn.setAttribute('aria-expanded', String(open));
+    try { sessionStorage.setItem(STORE, open ? 'open' : 'closed'); } catch (e) {}
+    if (focus && open) { // the first control that is shown (the offcanvas close button is not, on large screens)
+      var first = Array.prototype.find.call(el.panel.querySelectorAll('button, input'), function (n) { return n.getClientRects().length > 0; });
+      if (first) first.focus();
+    }
+    if (focus && !open) el.panelBtn.focus();
+  }
+  function offcanvas() { return window.bootstrap && window.bootstrap.Offcanvas ? window.bootstrap.Offcanvas.getOrCreateInstance(el.panel) : null; }
+  el.panelBtn.addEventListener('click', function () {
+    if (wide.matches) { setColumn(root.dataset.filters !== 'open', true); return; }
+    var oc = offcanvas(); if (oc) oc.toggle();
+  });
+  el.closeFilters.addEventListener('click', function () { setColumn(false, true); });
+  el.panel.addEventListener('shown.bs.offcanvas', function () { el.panelBtn.setAttribute('aria-expanded', 'true'); });
+  el.panel.addEventListener('hidden.bs.offcanvas', function () { el.panelBtn.setAttribute('aria-expanded', 'false'); el.panelBtn.focus(); });
+  function syncPanel() {
+    if (wide.matches) { var oc = offcanvas(); if (oc && el.panel.classList.contains('show')) oc.hide(); setColumn(storedOpen(), false); }
+    else el.panelBtn.setAttribute('aria-expanded', String(el.panel.classList.contains('show')));
+  }
+  wide.addEventListener('change', syncPanel);
+
   // ---- facets ----
   function buildFacets() {
     el.facets.innerHTML = FACETS.map(function (f, i) {
       var id = 'ps-facet-' + i;
       var filter = f.key !== 'theme' ? '<label class="form-label small d-block" id="' + id + '-fl" hidden>Filter ' + f.plural + '<input type="search" class="form-control form-control-sm mt-1 ps-facet-filter" data-facet="' + f.key + '"></label>' : '';
-      var tail = f.key === 'term' ? '<a class="btn btn-sm btn-outline-primary mt-2" href="' + esc(INDEX_URL) + '">Browse the full index &rarr;</a>' : '';
-      return '<fieldset class="mb-3"><legend class="mb-1"><button type="button" class="browse-facet-toggle btn btn-link" id="' + id + '-toggle" aria-expanded="' + f.open + '" aria-controls="' + id + '" data-facet="' + f.key + '">' + f.label + '</button></legend>' +
-        '<div id="' + id + '"' + (f.open ? '' : ' hidden') + '>' + filter + '<ul class="list-unstyled mb-1" data-values="' + f.key + '"></ul>' +
-        '<button type="button" class="btn btn-sm btn-link px-0 ps-facet-more" data-facet="' + f.key + '" hidden></button>' + tail + '</div></fieldset>';
+      var tail = f.key === 'term' ? '<p class="ps-facet-hint">Every entry is in the <a href="' + esc(INDEX_URL) + '">Topic Index</a>.</p>' : '';
+      return '<fieldset class="ps-facet" data-key="' + f.key + '"><legend><button type="button" class="ps-facet-toggle" id="' + id + '-toggle" aria-expanded="' + f.open + '" aria-controls="' + id + '">' +
+        '<span>' + f.label + (f.note ? '<span class="ps-facet-note">' + f.note + '</span>' : '') + '<span class="ps-facet-sel"></span></span></button></legend>' +
+        '<div class="ps-facet-body" id="' + id + '"' + (f.open ? '' : ' hidden') + '>' + filter + '<ul class="list-unstyled mb-1" data-values="' + f.key + '"></ul>' +
+        '<button type="button" class="ps-facet-more" data-facet="' + f.key + '" hidden></button>' + tail + '</div></fieldset>';
     }).join('');
   }
   function renderFacets() {
     FACETS.forEach(function (f, i) {
-      var fs = document.getElementById('ps-facet-' + i).parentNode; fs.hidden = f.key === 'term' && !Object.keys(totals.term || {}).length;
-      var id = 'ps-facet-' + i, sel = state[f.key], c = counts[f.key] || {}, u = ui[f.key];
-      var entries = Object.keys(totals[f.key] || {}).map(function (v) { return [v, c[v] || 0]; })
+      var id = 'ps-facet-' + i, fs = el.facets.querySelector('[data-key="' + f.key + '"]');
+      fs.hidden = f.key === 'term' && !Object.keys(totals.term || {}).length;
+      var sel = state[f.key], c = counts[f.key] || {}, u = ui[f.key];
+      fs.querySelector('.ps-facet-sel').textContent = sel.length ? ' (' + sel.length + ' selected)' : '';
+      var list = Object.keys(totals[f.key] || {}).map(function (v) { return [v, c[v] || 0]; })
         .filter(function (e) { return e[1] > 0 || sel.indexOf(e[0]) > -1; });
-      entries.sort(function (a, b) { return (sel.indexOf(b[0]) > -1) - (sel.indexOf(a[0]) > -1) || b[1] - a[1] || collator.compare(a[0], b[0]); });
+      list.sort(function (a, b) { return (sel.indexOf(b[0]) > -1) - (sel.indexOf(a[0]) > -1) || b[1] - a[1] || collator.compare(a[0], b[0]); });
       var needle = u.filter.trim().toLowerCase();
-      var matching = needle ? entries.filter(function (e) { return e[0].toLowerCase().indexOf(needle) > -1; }) : entries;
+      var matching = needle ? list.filter(function (e) { return e[0].toLowerCase().indexOf(needle) > -1; }) : list;
       var limit = Math.max(f.size, sel.length), shown = (u.showAll || needle) ? matching : matching.slice(0, limit);
-      el.facets.querySelector('[data-values="' + f.key + '"]').innerHTML = shown.length ? shown.map(function (e, n) {
-        var cid = id + '-' + n, dot = f.key === 'theme' ? '<span class="ps-dot" style="background:' + colorOf(e[0]) + '" aria-hidden="true"></span>' : '';
+      fs.querySelector('[data-values="' + f.key + '"]').innerHTML = shown.length ? shown.map(function (e, n) {
+        var cid = id + '-' + n, mark = f.key === 'theme' ? dot(e[0]) : '';
         return '<li class="form-check"><input class="form-check-input" type="checkbox" id="' + cid + '" data-facet="' + f.key + '" value="' + esc(e[0]) + '"' + (sel.indexOf(e[0]) > -1 ? ' checked' : '') + '>' +
-          '<label class="form-check-label ps-facet-label" for="' + cid + '">' + dot + '<span>' + esc(e[0]) + ' <span class="text-body-secondary" aria-hidden="true">(' + e[1].toLocaleString() + ')</span><span class="visually-hidden">, ' + plural(e[1], 'passage') + '</span></span></label></li>';
+          '<label class="form-check-label ps-facet-label" for="' + cid + '">' + mark + '<span>' + esc(e[0]) + ' <span class="passage-n" aria-hidden="true">' + e[1].toLocaleString() + '</span><span class="visually-hidden">, ' + plural(e[1], 'passage') + '</span></span></label></li>';
       }).join('') : '<li class="small text-body-secondary">No matching values</li>';
-      var more = el.facets.querySelector('.ps-facet-more[data-facet="' + f.key + '"]');
+      var more = fs.querySelector('.ps-facet-more');
       more.hidden = !!needle || matching.length <= limit;
       more.textContent = u.showAll ? 'Show fewer ' + f.plural : 'Show all ' + matching.length + ' ' + f.plural;
-      var fl = document.getElementById(id + '-fl'); if (fl) fl.hidden = entries.length <= FILTER_AT;
+      var fl = $(id + '-fl'); if (fl) fl.hidden = list.length <= FILTER_AT;
     });
-    var n = state.theme.length + state.term.length + state.interview.length;
-    el.count.textContent = n ? '(' + n + ')' : '';
+    var n = nFilters();
+    el.count.textContent = n ? String(n) : ''; el.count.hidden = !n;
+    el.panelBtn.setAttribute('aria-label', n ? 'Filters, ' + n + ' selected' : 'Filters');
+    el.clearFilters.hidden = !n;
   }
   function renderChips() {
     var chips = [];
-    state.term.forEach(function (t) { chips.push({ f: 'term', v: t, html: esc(t), label: t }); });
-    state.theme.forEach(function (t) { chips.push({ f: 'theme', v: t, html: '<span class="ps-dot" style="background:' + colorOf(t) + '"></span>' + esc(t), label: 'theme ' + t }); });
-    state.interview.forEach(function (t) { chips.push({ f: 'interview', v: t, html: esc(t), label: 'interview ' + t }); });
+    state.term.forEach(function (t) { chips.push({ f: 'term', v: t, html: esc(t) }); });
+    state.theme.forEach(function (t) { chips.push({ f: 'theme', v: t, html: dot(t) + esc(t) }); });
+    state.interview.forEach(function (t) { chips.push({ f: 'interview', v: t, html: esc(t) }); });
     el.active.hidden = !(chips.length || state.q);
-    el.chips.innerHTML = (state.q ? '<li class="ps-chip"><span>“' + esc(state.q) + '”</span><button type="button" data-chip="q" aria-label="Remove search text">&times;</button></li>' : '') +
-      chips.map(function (c) { return '<li class="ps-chip"><span class="d-inline-flex align-items-baseline">' + c.html + '</span><button type="button" data-chip="' + c.f + '" data-value="' + esc(c.v) + '" aria-label="Remove ' + esc(c.label) + '">&times;</button></li>'; }).join('');
+    el.chips.innerHTML = (state.q ? '<li class="ps-chip"><span>“' + esc(state.q) + '”</span><button type="button" data-chip="q" aria-label="Remove the search words">&times;</button></li>' : '') +
+      chips.map(function (c) {
+        return '<li class="ps-chip"><span class="d-inline-flex align-items-baseline"><span class="ps-chip-kind">' + KIND[c.f] + ':&nbsp;</span>' + c.html + '</span>' +
+          '<button type="button" data-chip="' + c.f + '" data-value="' + esc(c.v) + '" aria-label="Remove ' + KIND[c.f].toLowerCase() + ' ' + esc(c.v) + '">&times;</button></li>';
+      }).join('');
+  }
+
+  // ---- Topic Index entries that match the query ----
+  function loadEntries() {
+    if (!entries) entries = fetch(ENTRIES_URL).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (d) { var F = {}; d.fields.forEach(function (k, i) { F[k] = i; }); return d.terms.map(function (t) { return { id: t[F.id], label: t[F.label], includes: t[F.includes] || [], count: t[F.count], interviews: t[F.interviews] }; }); })
+      .catch(function () { entries = null; return []; });
+    return entries;
+  }
+  async function suggest(my) {
+    el.suggest.hidden = true;
+    var M = window.OHDIndexMatch;
+    if (!ENTRIES_URL || !M || !state.q) return;
+    var q = M.fold(state.q.trim()); if (q.length < 3) return;
+    var list = await loadEntries(); if (my !== run) return;
+    var found = [];
+    list.forEach(function (e) { var r = M.rank(e, q, { definition: false, within: true }); if (r) found.push([r, e]); });
+    found.sort(function (a, b) { return a[0].rank - b[0].rank || b[1].count - a[1].count || collator.compare(a[1].label, b[1].label); });
+    found = found.slice(0, SUGGEST); if (!found.length) return;
+    el.suggest.innerHTML = '<h3>In the Topic Index</h3><ul>' + found.map(function (f) {
+      var e = f[1], note = plural(e.count, 'passage') + ' in ' + plural(e.interviews, 'interview') + (f[0].note ? ', includes “' + esc(f[0].note) + '”' : '');
+      return '<li><a href="' + esc(INDEX_URL + '?term=' + encodeURIComponent(e.id)) + '">' + esc(e.label) + '</a> <span class="ps-suggest-note">' + note + '</span></li>';
+    }).join('') + '</ul>';
+    el.suggest.hidden = false;
   }
 
   // ---- search ----
@@ -136,10 +189,11 @@
     var my = ++run; writeUrl(); renderChips();
     if (!hasFilters()) {
       counts = totals; renderFacets(); groups = []; el.out.replaceChildren(); el.more.hidden = true; el.msg.textContent = '';
-      el.head.hidden = true; if (el.explore) el.explore.hidden = false; return;
+      el.head.hidden = true; el.suggest.hidden = true; el.landing.hidden = false; return;
     }
-    if (el.explore) el.explore.hidden = true; el.head.hidden = false;
+    el.landing.hidden = true; el.head.hidden = false;
     el.heading.textContent = 'Searching…';
+    suggest(my);
     var p; try { p = await load(); } catch (e) { return; }
     var r = await (state.q ? p.debouncedSearch(state.q, filterOpts(), 200) : p.search(null, filterOpts()));
     if (r === null || my !== run) return; // a newer search replaced this one
@@ -155,17 +209,14 @@
     groups = (state.interview.length ? state.interview : Object.keys(ic)).map(function (t) { return { title: t, count: ic[t] || 0 }; }).filter(function (g) { return g.count > 0 || state.interview.length; });
     sortGroups();
     el.heading.textContent = r.results.length ? plural(r.results.length, 'passage') + ' in ' + plural(groups.length, 'interview') : 'No passages found';
-    el.msg.textContent = r.results.length ? '' : 'Try fewer words, or remove a filter.';
+    el.msg.innerHTML = r.results.length ? '' : (nFilters() ? 'Try fewer words, or remove a filter. ' : 'Try fewer or different words. ') +
+      'To find interviewees by name, place or date, use <a href="' + esc(base + 'browse.html') + '">Browse</a>.';
     el.out.replaceChildren(); drawn = 0; drawGroups();
   }
   function sortGroups() {
     groups.sort(function (a, b) { return state.sort === 'alpha' ? collator.compare(a.title, b.title) : (b.count - a.count || collator.compare(a.title, b.title)); });
   }
 
-  function cite(m) {
-    var dots = (m.themes || '').split(';').filter(Boolean).map(function (t) { return '<span class="ps-dot" style="background:' + colorOf(t) + '"></span>' + esc(t); }).join(' ');
-    return [m.timestamp ? esc(m.timestamp) : '', m.speaker ? esc(m.speaker) : ''].filter(Boolean).join(' · ') + dots;
-  }
   function markup(text) {
     var pats = [];
     (cur.q || '').toLowerCase().split(/\s+/).forEach(function (w) {
@@ -183,20 +234,23 @@
     var url = (m.row != null ? itemBase + m.interview + '.html?line=' + encodeURIComponent(m.interview + m.row) : d.url) + (cur.q ? '&q=' + encodeURIComponent(cur.q) : '');
     // the passage itself is in meta.text (the indexed content also has the term names appended)
     var text = m.text != null ? m.text : (m.len ? d.content.slice(0, +m.len) : d.content);
-    return '<li class="ps-passage"><blockquote><p class="mb-0">' + markup(text) + '</p></blockquote>' +
-      '<div class="ps-cite">' + cite(m) + ' · <a href="' + esc(url) + '">' + (m.timestamp ? 'Open at ' + esc(m.timestamp) : 'Go to this line') + '</a></div></li>';
+    var themes = (m.themes || '').split(';').filter(Boolean).map(function (t) { return '<span class="d-inline-flex align-items-baseline">' + dot(t) + esc(t) + '</span>'; }).join(', ');
+    // the time sits in the row's margin, as a link into the interview at that moment
+    var time = '<a class="passage-time" href="' + esc(url) + '" aria-label="' + (m.timestamp ? 'Open the interview at ' + esc(m.timestamp) : 'Open this line in the interview') + '">' + (m.timestamp ? esc(m.timestamp) : 'Open') + '</a>';
+    var cite = (m.speaker ? '<span>' + esc(m.speaker) + '</span>' : '') + (themes ? '<span>' + themes + '</span>' : '');
+    return '<li class="passage">' + time + '<div class="passage-body"><blockquote><p>' + markup(text) + '</p></blockquote>' + (cite ? '<p class="passage-cite">' + cite + '</p>' : '') + '</div></li>';
   }
   function drawGroups() {
     var my = run, batch = groups.slice(drawn, drawn + GROUPS);
     drawn += batch.length; el.more.hidden = drawn >= groups.length;
     batch.forEach(function (g) {
-      var sec = document.createElement('section'); sec.className = 'ps-interview';
-      sec.innerHTML = '<header><h3><span class="ps-title">' + esc(g.title) + '</span></h3><span class="ps-n ps-count">' + (g.count ? plural(g.count, 'passage') : '') + '</span></header><ul class="list-unstyled"></ul><div class="ps-foot"></div>';
+      var sec = document.createElement('section'); sec.className = 'passage-group';
+      sec.innerHTML = '<header class="passage-group-head"><h3 class="ps-title">' + esc(g.title) + '</h3><span class="passage-n ps-count">' + (g.count ? plural(g.count, 'passage') : '') + '</span></header><ul class="passage-list"></ul>';
       el.out.appendChild(sec); fillGroup(sec, g, my);
     });
   }
   async function fillGroup(sec, g, my) {
-    var p = await load(), ul = sec.querySelector('ul'), foot = sec.querySelector('.ps-foot');
+    var p = await load(), ul = sec.querySelector('ul');
     var f = {}; if (cur.theme.length) f.theme = { all: cur.theme }; if (cur.term.length) f.term = { all: cur.term }; f.interview = g.title;
     var r = await p.search(cur.q || null, { filters: f });
     if (my !== run || !r) return;
@@ -206,44 +260,44 @@
     var all = await Promise.all(r.results.map(function (x) { return x.data(); }));
     if (my !== run) return;
     all.sort(function (a, b) { return (+(a.meta || {}).row || 0) - (+(b.meta || {}).row || 0); });
-    var first = all.slice(0, SHOWN);
-    var m0 = first[0].meta || {};
-    if (m0.interview) sec.querySelector('.ps-title').innerHTML = '<a href="' + esc(itemBase + m0.interview + '.html' + (cur.q ? '?q=' + encodeURIComponent(cur.q) : '')) + '">' + esc(g.title) + '</a>' + (m0.year ? ' <span class="ps-n">' + esc(m0.year) + '</span>' : '');
-    ul.innerHTML = first.map(passageHtml).join('');
+    var m0 = all[0].meta || {};
+    if (m0.interview) sec.querySelector('.ps-title').innerHTML = '<a href="' + esc(itemBase + m0.interview + '.html' + (cur.q ? '?q=' + encodeURIComponent(cur.q) : '')) + '">' + esc(g.title) + '</a>' + (m0.year && g.title.indexOf(m0.year) < 0 ? ' <span class="passage-n">' + esc(m0.year) + '</span>' : ''); // no year when the title already has the date
+    ul.innerHTML = all.slice(0, SHOWN).map(passageHtml).join('');
     if (all.length > SHOWN) {
       var btn = document.createElement('button');
-      btn.type = 'button'; btn.className = 'btn btn-sm btn-outline-primary'; btn.textContent = 'Show all ' + all.length + ' passages';
+      btn.type = 'button'; btn.className = 'passage-more'; btn.textContent = 'Show all ' + all.length + ' passages from this interview';
       btn.addEventListener('click', function () {
         var n = ul.children.length; ul.insertAdjacentHTML('beforeend', all.slice(SHOWN).map(passageHtml).join('')); btn.remove();
         var a = ul.children[n] && ul.children[n].querySelector('a'); if (a) a.focus();
       });
-      foot.appendChild(btn);
-    } else ul.style.paddingBottom = '.1rem';
+      sec.appendChild(btn);
+    }
   }
+
+  // ---- arrival: a few searches to try, from the most-used index entries ----
+  function renderTry() {
+    var t = totals.term || {};
+    var top = Object.keys(t).sort(function (a, b) { return t[b] - t[a] || collator.compare(a, b); }).slice(0, TRY);
+    el.tryLinks.innerHTML = top.map(function (k) { return '<a href="?term=' + encodeURIComponent(k) + '" data-term="' + esc(k) + '">' + esc(k) + '</a>'; }).join('');
+    el.tryRow.hidden = !top.length;
+  }
+  el.tryLinks.addEventListener('click', function (e) {
+    var a = e.target.closest('a[data-term]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    e.preventDefault(); toggle('term', a.dataset.term, true); search(); el.heading.focus();
+  });
 
   // ---- events ----
   function toggle(key, v, on) { var a = state[key], i = a.indexOf(v); if (on && i < 0) a.push(v); if (!on && i > -1) a.splice(i, 1); }
   function refocus(sel) { var n = el.facets.querySelector(sel); if (n) n.focus(); }
+  function clearFilters() { state.theme = []; state.term = []; state.interview = []; }
 
-  document.getElementById('ps-form').addEventListener('submit', function (e) { e.preventDefault(); state.q = el.q.value.trim(); search(); });
+  $('ps-form').addEventListener('submit', function (e) { e.preventDefault(); state.q = el.q.value.trim(); search(); });
   el.q.addEventListener('input', function () { state.q = el.q.value.trim(); search(); });
   el.q.addEventListener('focus', function () { load().then(function () { renderFacets(); }).catch(function () {}); }, { once: true });
   el.more.addEventListener('click', drawGroups);
   el.sort.addEventListener('change', function () { state.sort = el.sort.value; writeUrl(); sortGroups(); el.out.replaceChildren(); drawn = 0; drawGroups(); });
-  document.getElementById('ps-clear').addEventListener('click', function () { state.q = ''; state.theme = []; state.term = []; state.interview = []; el.q.value = ''; search(); el.q.focus(); });
-  // landing: the most-used terms, as the same filter the sidebar offers
-  function renderTopTerms() {
-    var ul = document.getElementById('ps-top-terms'); if (!ul) return;
-    var t = totals.term || {};
-    ul.innerHTML = Object.keys(t).sort(function (a, b) { return t[b] - t[a] || collator.compare(a, b); }).slice(0, 24).map(function (k) {
-      return '<li><button type="button" class="btn btn-sm btn-outline-primary ps-term" data-term="' + esc(k) + '">' + esc(k) + ' <span class="ps-n">' + t[k].toLocaleString() + '</span></button></li>';
-    }).join('');
-    if (!ul.children.length && el.explore) el.explore.querySelector('.ps-band').hidden = true;
-  }
-  if (el.explore) el.explore.addEventListener('click', function (e) {
-    var b = e.target.closest('.ps-term'); if (!b) return;
-    toggle('term', b.dataset.term, true); search(); el.q.focus();
-  });
+  $('ps-clear').addEventListener('click', function () { state.q = ''; clearFilters(); el.q.value = ''; search(); el.q.focus(); });
+  el.clearFilters.addEventListener('click', function () { clearFilters(); search(); el.panelBtn.focus(); });
 
   el.facets.addEventListener('change', function (e) {
     var t = e.target; if (t.type !== 'checkbox') return;
@@ -252,9 +306,9 @@
   });
   el.facets.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
-    if (b.classList.contains('browse-facet-toggle')) {
+    if (b.classList.contains('ps-facet-toggle')) {
       var open = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', open);
-      document.getElementById(b.getAttribute('aria-controls')).hidden = !open;
+      $(b.getAttribute('aria-controls')).hidden = !open;
     } else if (b.classList.contains('ps-facet-more')) { ui[b.dataset.facet].showAll = !ui[b.dataset.facet].showAll; renderFacets(); }
   });
   el.facets.addEventListener('input', function (e) { if (e.target.classList.contains('ps-facet-filter')) { ui[e.target.dataset.facet].filter = e.target.value; renderFacets(); } });
@@ -264,7 +318,7 @@
     search(); el.q.focus();
   });
 
-  buildFacets(); readUrl();
-  load().then(function () { renderTopTerms(); search(); }).catch(function () { search(); });
+  buildFacets(); readUrl(); syncPanel();
+  load().then(function () { renderTry(); search(); }).catch(function () { search(); });
 })();
 </script>

@@ -241,6 +241,8 @@ function itemCard(item) {
 /** fields shown on each card type, in order */
 const PERSON_CARD_FIELDS = ["occupation", "residence", "birth_year"];
 const INTERVIEW_CARD_FIELDS = ["subject", "location"];
+/** values shown on a card before "+N more"; selected filter values always show */
+const CARD_VALUE_LIMIT = { subject: 7 };
 
 /** simple card for an interview: type badge, title, subjects, and locations */
 function interviewCard(item) {
@@ -248,7 +250,7 @@ function interviewCard(item) {
         const f = FIELDS.find(x => x.field === name);
         if (!f || !item[name]) return "";
         const label = f.label || f.name;
-        const links = splitValues(item[name]).map(v => filterLink(f, v, "", item.display_template)).join(" ");
+        const links = cardLinks(f, splitValues(item[name]), item.display_template, CARD_VALUE_LIMIT[name]);
         return `<p class="card-text small mb-2"><strong>${esc(label)}:</strong> ${links}</p>`;
     }).join("");
     return `<div class="card h-100 browse-card browse-card-interview">
@@ -296,6 +298,23 @@ function personCard(item) {
             ${fields}
         </div>
     </div>`;
+}
+
+/**
+ * a card's filter links for one field. With a limit, values past it wait behind a "+N more" button
+ * (toggled in section 11); values that are current filters always show, in their place in the list.
+ */
+function cardLinks(field, values, type, limit) {
+    if (!limit || values.length <= limit) return values.map(v => filterLink(field, v, "", type)).join(" ");
+    const room = Math.max(0, limit - values.filter(v => isFiltered(field.field, v)).length);
+    let shown = 0;
+    const links = values.map(v => {
+        const keep = isFiltered(field.field, v) || shown++ < room;
+        const link = filterLink(field, v, "", type);
+        return keep ? link : link.replace("<a ", "<a hidden data-card-extra ");
+    });
+    const extra = links.filter(l => l.includes("data-card-extra")).length;
+    return links.join(" ") + ` <button type="button" class="card-more" data-card-more data-count="${extra}" aria-expanded="false">+${extra} more</button>`;
 }
 
 /**
@@ -1192,6 +1211,16 @@ function setupEvents() {
 
     // card filter links work like the facet checkboxes: they add their value to the current filters,
     // or remove it if it is already selected. open in a new tab still gives that one filter on its own.
+    // "+N more" on a card: show or hide the values past the card's limit
+    el.items.addEventListener("click", e => {
+        const more = e.target.closest("button[data-card-more]");
+        if (!more) return;
+        const open = more.getAttribute("aria-expanded") !== "true";
+        more.parentElement.querySelectorAll("[data-card-extra]").forEach(a => { a.hidden = !open; });
+        more.setAttribute("aria-expanded", String(open));
+        more.textContent = open ? "Show fewer" : `+${more.dataset.count} more`;
+    });
+
     el.items.addEventListener("click", e => {
         const link = e.target.closest("a[data-filter-link]");
         if (!link || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

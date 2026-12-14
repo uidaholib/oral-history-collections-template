@@ -4,7 +4,6 @@
       {%- assign tf = site.data.theme.transcript-fields -%}
       <p>
         {%if page.bio and tf contains 'bio'%}<b>Bio:</b> <span class="me-3">{{page.bio}}</span><br>{%endif%}
-        {%if page.description and tf contains 'description'%}<b>Description:</b> <span class="me-3">{{page.description}}</span><br>{%endif%}
          {%if page.description and tf contains 'description'%}<b>Original Description:</b> <span class="me-3">{{page.description}}</span><br>{%endif%}
         {%if page.audio_notes and page.audio_notes != "" and tf contains 'audio_notes'%}<b>Audio Notes:</b> <span class="me-3">{{page.audio_notes}}</span><br>{%endif%}
         {%if page.date and tf contains 'date'%}<b>Date:</b> <span class="me-3">{{page.date}}</span>{%endif%}
@@ -20,11 +19,31 @@
       </div>
       {%- endif -%}
       {%- if page.subject and page.subject != "" and tf contains 'subject' %}
-      <div class="meta-browse mb-2"><b class="me-1">Subjects:</b>
+      {%- comment -%} past the first 11, subjects wait behind a "+N more" button. All are in the page; the script
+          below hides the extras, so without JavaScript every subject still shows. {%- endcomment -%}
+      {%- assign subject_limit = 11 -%}
+      {%- assign n = 0 -%}
+      <div class="meta-browse mb-2" id="meta-subjects"><b class="me-1">Subjects:</b>
         {%- assign vals = page.subject | split: ";" -%}
-        {%- for raw in vals -%}{%- assign v = raw | strip -%}{%- if v != "" %}
-        <a class="btn btn-sm btn-outline-primary meta-browse-btn" href="{{ browse_base }}subject={{ v | url_encode }}" title="Browse interviews with subject {{ v | escape }}">{{ v }}</a>
+        {%- for raw in vals -%}{%- assign v = raw | strip -%}{%- if v != "" %}{%- assign n = n | plus: 1 %}
+        <a class="btn btn-sm btn-outline-primary meta-browse-btn"{% if n > subject_limit %} data-meta-extra{% endif %} href="{{ browse_base }}subject={{ v | url_encode }}" title="Browse interviews with subject {{ v | escape }}">{{ v }}</a>
         {%- endif -%}{%- endfor %}
+        {%- if n > subject_limit %}
+        <button type="button" class="meta-more" hidden aria-expanded="false" aria-controls="meta-subjects" data-count="{{ n | minus: subject_limit }}">+{{ n | minus: subject_limit }} more</button>
+        <script>
+        (function () {
+          var box = document.getElementById('meta-subjects'), more = box.querySelector('.meta-more');
+          var extras = box.querySelectorAll('[data-meta-extra]');
+          function set(open) {
+            extras.forEach(function (a) { a.hidden = !open; });
+            more.setAttribute('aria-expanded', String(open));
+            more.textContent = open ? 'Show fewer' : '+' + more.dataset.count + ' more';
+          }
+          more.hidden = false; set(false);
+          more.addEventListener('click', function () { set(more.getAttribute('aria-expanded') !== 'true'); });
+        })();
+        </script>
+        {%- endif %}
       </div>
       {%- endif %}
       {%- capture people_lines -%}

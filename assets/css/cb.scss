@@ -31,6 +31,8 @@ $theme-link-color: {{ site.data.theme.link-color | default: "#00AEC7" }};
 @use "sass:map";
 @forward "theme-colors" with (
   $link-color-base: $theme-link-color,
+  $text-color-base: $theme-text-color,
+  $focus-color-base: $theme-link-color,
   $theme-colors: (
     {% for btn in btns %}{% assign color = btn.color | strip %}{% if color != empty %}
     "{{ btn.color_class | slugify }}": {{ color }}{% unless forloop.last %},{% endunless %}
@@ -47,6 +49,13 @@ $theme-link-color: {{ site.data.theme.link-color | default: "#00AEC7" }};
 @use "topic-tree";
 @use "topic-index";
 @use "topic-viz";
+
+/* passages (shared by search and the topic index) and the full text search page */
+@use "passages";
+@use "search";
+
+/* contrast: focus rings and form control boundaries */
+@use "a11y";
 
 /* pull in custom styles to override everything else */
 @use "custom";

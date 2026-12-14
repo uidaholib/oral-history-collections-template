@@ -8,7 +8,7 @@
 {%- endcomment -%}
 {%- assign sm_output = site.data.theme.topic-tree-output | default: 'assets/data/topic-tree' -%}
 {%- assign sm_items = site.data.topic_tree_item_base | default: '/items/' -%}
-<div class="topic-tree" id="topic-tree"
+<div class="topic-tree" id="topic-tree-root"
      data-index-base="{{ '/' | append: sm_output | append: '/' | replace: '//', '/' | relative_url }}"
      data-item-base="{{ sm_items | relative_url }}"
      data-line-offset="{{ site.data.theme.topic-tree-line-offset | default: 0 }}"

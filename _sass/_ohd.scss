@@ -652,3 +652,27 @@ body.media-dock-open {
         line-height: 1.4;
     }
 }
+
+/* "+N more" / "Show fewer" after a long list of values: on interview pages (.meta-more,
+   transcript-metadata.html) and on Browse cards (.card-more, browse-facets-js.html) */
+.meta-more,
+.card-more {
+    padding: 0.1rem 0.25rem;
+    border: 0;
+    background: none;
+    color: var(--bs-link-color);
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+
+    &:hover,
+    &:focus-visible {
+        color: var(--bs-body-color);
+        text-decoration: underline;
+    }
+}
+// above the card's stretched title link, like the filter links
+.browse-card .card-more {
+    position: relative;
+    z-index: 2;
+}

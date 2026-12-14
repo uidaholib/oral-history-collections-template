@@ -92,7 +92,7 @@ gallery: false
                                 <small class="text-muted d-block">Interviewers</small>
                                 {% assign interviewers = all_interviewers | split: "; " %}
                                 {% for interviewer in interviewers %}
-                                    <a href="{% include helpers/browse-link.html field='interviewer' value=interviewer %}" class="badge bg-info text-white text-decoration-none me-1 mb-1">{{ interviewer | strip }}</a>
+                                    <a href="{% include helpers/browse-link.html field='interviewer' value=interviewer %}" class="badge bg-palouse text-white text-decoration-none me-1 mb-1">{{ interviewer | strip }}</a>
                                 {% endfor %}
                             </div>
                             {% endif %}
@@ -205,7 +205,7 @@ gallery: false
                                 {% endif %}
                             {% endfor %}
                             {% if subjects.size > 4 %}
-                                <span class="badge bg-secondary bg-opacity-10 text-secondary me-1 mb-1" style="font-size: 0.7rem;">+{{ subjects.size | minus: 4 }}</span>
+                                <span class="badge bg-secondary bg-opacity-10 text-body-secondary me-1 mb-1" style="font-size: 0.7rem;">+{{ subjects.size | minus: 4 }}</span>
                             {% endif %}
                         </div>
                     </div>

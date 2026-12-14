@@ -95,7 +95,7 @@ elsif !File.exist?(topic_csv) || read_csv(topic_csv).empty?
 else
   begin
     html = File.read(File.join(SITE, 'topic-index.html'), encoding: 'utf-8')
-    data = JSON.parse(html[%r{<script type="application/json" id="si-data">(.*?)</script>}m, 1])
+    data = JSON.parse(html[%r{<script type="application/json" id="si-data"[^>]*>(.*?)</script>}m, 1])
     all = data.flat_map { |cat| cat['terms'].map { |t| t.merge('slug' => cat['slug']) } }
     seen = {}
     top = all.each_with_index.sort_by { |t, i| [-t['count'], i] }.map(&:first).select { |t| !seen[t['label'].downcase] && (seen[t['label'].downcase] = true) }.first(TOP_TERMS)

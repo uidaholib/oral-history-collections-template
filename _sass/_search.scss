@@ -1,0 +1,414 @@
+/* Full Text Search page (layout: passage-search). Script: _includes/js/passage-search-js.html.
+   Passages themselves: _passages.scss. */
+
+$accent: #008080;
+$ink: #191919;
+$filters-width: 18rem;
+
+#ps-root [hidden] {
+    display: none !important; // beats display rules on elements that start hidden
+}
+
+/* ---- the search box and the Filters button ---- */
+// the search box heads the results column, as wide as the results
+.ps-form {
+
+    .form-label {
+        font-weight: 600;
+    }
+}
+
+.ps-form-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 0.75rem;
+
+    .input-group {
+        flex: 1 1 22rem;
+        width: auto;
+    }
+}
+
+// a quiet button: the filters are there when wanted, not a call to action
+.ps-filters-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0 1rem;
+    border: 1px solid #8c8996;
+    border-radius: var(--bs-border-radius-lg, 0.5rem);
+    background: var(--bs-body-bg);
+    color: $ink;
+    font-weight: 600;
+
+    &:hover {
+        border-color: $ink;
+        background: var(--bs-tertiary-bg);
+    }
+
+    &[aria-expanded="true"] {
+        border-color: $ink;
+        background: color-mix(in oklch, #{$accent} 6%, white);
+    }
+}
+
+.ps-filter-count {
+    min-width: 1.5em;
+    padding: 0 0.4em;
+    border-radius: 999px;
+    background: $ink;
+    color: #fff;
+    font-size: 0.8em;
+    line-height: 1.5;
+    text-align: center;
+}
+
+/* ---- arrival ---- */
+.ps-landing {
+    margin-top: 1.25rem;
+}
+
+.ps-try {
+    margin-bottom: 1.5rem;
+
+    a + a::before {
+        content: ", " / "";
+        color: var(--bs-body-color);
+    }
+}
+
+.ps-try-label {
+    font-weight: 600;
+}
+
+.ps-signposts {
+    display: grid;
+    gap: 0.35rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--bs-border-color);
+    color: var(--bs-secondary-color);
+
+    a {
+        font-weight: 600;
+    }
+}
+
+/* ---- what is being searched for ---- */
+.ps-active {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 1rem;
+
+    ul {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin: 0;
+    }
+}
+
+.ps-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.1rem 0.2rem 0.1rem 0.75rem;
+    border: 1px solid #8c8996;
+    border-radius: 999px;
+    background: var(--bs-body-bg);
+    font-size: 0.9rem;
+
+    .ps-chip-kind {
+        color: var(--bs-secondary-color);
+    }
+
+    button {
+        display: inline-grid;
+        place-items: center;
+        width: 1.6rem;
+        height: 1.6rem;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: none;
+        color: inherit;
+        font-size: 1.1rem;
+        line-height: 1;
+
+        &:hover {
+            background: var(--bs-tertiary-bg);
+        }
+    }
+}
+
+.ps-clear,
+.ps-close {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--bs-link-color);
+    font-size: 0.9rem;
+    font-weight: 600;
+
+    &:hover,
+    &:focus-visible {
+        color: var(--bs-body-color);
+        text-decoration: underline;
+    }
+}
+
+/* ---- results, with the filter column to their right when it is open ---- */
+// results, with the filter column to their left: centered as a whole under the search box
+.ps-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.5rem;
+    align-items: start;
+    max-width: 52rem;
+    margin: 2.5rem auto 0;
+}
+
+.ps-active:not([hidden]) {
+    margin-top: 1.25rem;
+}
+
+.ps-main > section {
+    margin-top: 1.5rem;
+}
+
+.ps-main {
+    min-width: 0;
+}
+
+.ps-results-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.ps-results-heading {
+    margin: 0;
+    font-size: 1.35rem;
+
+    &:focus {
+        outline: none;
+    }
+}
+
+.ps-sort {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+
+    label {
+        white-space: nowrap;
+    }
+}
+
+.ps-more {
+    display: block;
+    margin: 2rem 0 0;
+}
+
+.ps-msg {
+    color: var(--bs-secondary-color);
+
+    &:not(:empty) {
+        margin-top: 1rem;
+    }
+}
+
+/* ---- index entries that match the query ---- */
+.ps-suggest {
+    margin-bottom: 1.75rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid color-mix(in oklch, #{$accent} 35%, white);
+    border-radius: 0.5rem;
+    background: color-mix(in oklch, #{$accent} 4%, white); // light enough for Clearwater links (4.5:1+)
+
+    h3 {
+        margin: 0 0 0.35rem;
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: var(--bs-secondary-color);
+    }
+
+    ul {
+        display: grid;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    a {
+        font-weight: 700;
+    }
+
+    .ps-suggest-note {
+        color: var(--bs-secondary-color);
+        font-size: 0.9rem;
+    }
+}
+
+/* ---- the filters ---- */
+.ps-filters {
+    --bs-offcanvas-width: min(22rem, 92vw);
+
+    .offcanvas-header {
+        align-items: baseline;
+    }
+}
+
+.ps-filters-heading {
+    margin: 0;
+    font-size: 1.15rem;
+}
+
+.ps-filters-tools {
+    margin-bottom: 0.5rem;
+
+    &:not(:has(:not([hidden]))) {
+        display: none;
+    }
+}
+
+.ps-facet {
+    margin: 0;
+    padding: 0.5rem 0;
+    border: 0;
+    border-top: 1px solid var(--bs-border-color);
+
+    legend {
+        float: none;
+        width: 100%;
+        margin: 0;
+        font-size: 1rem;
+    }
+}
+
+.ps-facet-toggle {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    width: 100%;
+    padding: 0.35rem 0;
+    border: 0;
+    background: none;
+    color: $ink;
+    font-weight: 700;
+    text-align: left;
+
+    &::after {
+        content: "+" / "";
+        font-weight: 400;
+        color: var(--bs-secondary-color);
+    }
+
+    &[aria-expanded="true"]::after {
+        content: "\2212" / "";
+    }
+
+    .ps-facet-note {
+        margin-left: 0.4rem;
+        font-weight: 400;
+        font-size: 0.85rem;
+        color: var(--bs-secondary-color);
+    }
+}
+
+.ps-facet-body {
+    padding: 0.25rem 0 0.5rem;
+
+    .form-check {
+        margin-bottom: 0.2rem;
+    }
+}
+
+.ps-facet-label {
+    display: flex;
+    align-items: baseline;
+}
+
+.ps-facet-more {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--bs-link-color);
+    font-size: 0.9rem;
+
+    &:hover {
+        color: var(--bs-body-color);
+        text-decoration: underline;
+    }
+}
+
+.ps-facet-hint {
+    margin: 0.5rem 0 0;
+    font-size: 0.85rem;
+    color: var(--bs-secondary-color);
+}
+
+@media (min-width: 992px) {
+    // closed: the results take the width; open: the filter column sits to their right
+    #ps-root[data-filters="closed"] .ps-filters {
+        display: none;
+    }
+
+    // the column is its own control while shown ("Hide filters"); the button brings it back
+    #ps-root[data-filters="open"] .ps-filters-btn {
+        display: none;
+    }
+
+    // open: the column sits to the left of the results, whose lines stay a readable length
+    #ps-root[data-filters="open"] .ps-layout {
+        grid-template-columns: $filters-width minmax(0, 52rem);
+        max-width: calc(#{$filters-width} + 2.5rem + 52rem);
+    }
+
+    .ps-filters {
+        position: sticky;
+        top: 1rem;
+        max-height: calc(100vh - 2rem);
+        overflow-y: auto;
+        padding-right: 1.5rem;
+        border-right: 1px solid var(--bs-border-color);
+
+        .offcanvas-header,
+        .offcanvas-body {
+            padding: 0;
+        }
+
+        .offcanvas-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+        }
+
+        .offcanvas-body {
+            display: block;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ps-filters.offcanvas-lg {
+        transition: none;
+    }
+}
+
+/* Browse: the way across to full text search (_layouts/browse-facets-lcoh.html) */
+.browse-signpost {
+    font-size: 0.95rem;
+    color: var(--bs-secondary-color);
+
+    a {
+        font-weight: 600;
+    }
+}

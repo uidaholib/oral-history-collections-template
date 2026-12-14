@@ -1,0 +1,52 @@
+{%- comment -%}
+    Matching text against Topic Index entries, shared by the Topic Index page
+    (_includes/topic-index/topic-index-js.html) and the full text search page
+    (_includes/js/passage-search-js.html), so both find the same entries for the same words.
+    Defines window.OHDIndexMatch once; safe to include more than once.
+{%- endcomment -%}
+<script>
+window.OHDIndexMatch = window.OHDIndexMatch || (function () {
+  'use strict';
+
+  // case- and accent-insensitive form of a string
+  function fold(text) { return String(text || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+
+  function hasWord(text, word) {
+    var at = text.indexOf(word);
+    while (at > -1) {
+      var before = at === 0 ? '' : text.charAt(at - 1), after = text.charAt(at + word.length);
+      if (!/[\p{L}\p{N}]/u.test(before) && !/[\p{L}\p{N}]/u.test(after)) return true;
+      at = text.indexOf(word, at + 1);
+    }
+    return false;
+  }
+
+  /* How well an entry matches a folded query: { rank, note } or null. Lower rank is better.
+       0 the name is the query          1 the name starts with it        2 the name contains it
+       3 a name gathered under the entry ("includes") contains it    4 the definition contains it
+       5 (opts.within) the query contains the name, or an included name, as whole words
+     entry: { label, includes: [], definition }                                              */
+  function rank(entry, q, opts) {
+    opts = opts || {};
+    if (!q) return null;
+    var label = fold(entry.label), includes = entry.includes || [];
+    if (label === q) return { rank: 0 };
+    if (label.indexOf(q) === 0) return { rank: 1 };
+    if (label.indexOf(q) > -1) return { rank: 2 };
+    for (var i = 0; i < includes.length; i++) {
+      if (fold(includes[i]).indexOf(q) > -1) return { rank: 3, note: includes[i] };
+    }
+    if (opts.definition !== false && entry.definition && fold(entry.definition).indexOf(q) > -1) return { rank: 4 };
+    if (opts.within) {
+      if (label.length >= 4 && hasWord(q, label)) return { rank: 5 };
+      for (var j = 0; j < includes.length; j++) {
+        var name = fold(includes[j]);
+        if (name.length >= 4 && hasWord(q, name)) return { rank: 5, note: includes[j] };
+      }
+    }
+    return null;
+  }
+
+  return { fold: fold, rank: rank };
+})();
+</script>

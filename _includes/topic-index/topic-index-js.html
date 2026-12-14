@@ -8,7 +8,8 @@
  *   - browse: the categories, or everything A-Z;
  *   - follow: "see also" in an open subject leads to the subjects that come up beside it.
  *
- * Opening a subject shows its passages in the panel, grouped by interview. Each passage
+ * Opening a subject shows its passages in the panel, grouped by interview (the shared
+ * passage styles in _sass/_passages.scss), with a link to search the full text for it. Each passage
  * links to its line in the interview. The open subject is in the address (?term=), so it
  * can be linked to and the back button works.
  *
@@ -20,12 +21,14 @@
 
   const root = document.getElementById('si-root');
   const source = document.getElementById('si-data');
-  if (!root || !source) return;
+  if (!root || !source || !window.OHDIndexMatch) return;
 
   let categories = [];
   try { categories = JSON.parse(source.textContent) || []; } catch (error) { return; }
 
   const SOURCE = root.dataset.source;
+  const SEARCH = root.dataset.search;   // the full text search page
+  const match = window.OHDIndexMatch;     // _includes/js/topic-index-match.html
   const ITEMS = root.dataset.items;
   const SHOWN = 4;   // passages shown for an interview before "show all"
   const ui = {
@@ -68,7 +71,9 @@
 
   function plural(n, word) { return n.toLocaleString() + ' ' + word + (n === 1 ? '' : 's'); }
 
-  function fold(text) { return String(text || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+  const fold = match.fold;
+
+  function searchHref(words) { return SEARCH + '?q=' + encodeURIComponent(words); }
 
   function termHref(term) { return '?term=' + encodeURIComponent(term.id); }
 
@@ -100,17 +105,10 @@
     const q = fold(query.trim());
     const found = [], notes = new Map();
     terms.forEach((term) => {
-      const label = fold(term.label);
-      let rank = -1;
-      if (label === q) rank = 0;
-      else if (label.startsWith(q)) rank = 1;
-      else if (label.includes(q)) rank = 2;
-      else {
-        const hit = (term.includes || []).find((name) => fold(name).includes(q));
-        if (hit) { rank = 3; notes.set(term, 'includes ' + hit); }
-        else if (fold(term.definition).includes(q)) rank = 4;
-      }
-      if (rank > -1) found.push([rank, term]);
+      const hit = match.rank(term, q);
+      if (!hit) return;
+      if (hit.note) notes.set(term, 'includes ' + hit.note);
+      found.push([hit.rank, term]);
     });
     found.sort((a, b) => a[0] - b[0] || b[1].count - a[1].count || sorter.compare(a[1].sort, b[1].sort));
     return { terms: found.map((entry) => entry[1]), notes };
@@ -123,7 +121,13 @@
       const result = search(query);
       ui.count.textContent = plural(result.terms.length, 'subject') + ' found';
       if (result.terms.length) frag.append(termList(result.terms, result.notes));
-      else frag.append(el('p', 'si-none', 'Nothing in the index matches "' + query + '". The search box on an interview page searches its full text.'));
+      else {
+        const none = el('p', 'si-none', 'No index entry matches "' + query + '". ');
+        const link = el('a', null, 'Search the full text for "' + query + '"');
+        link.href = searchHref(query);
+        none.append(link);
+        frag.append(none);
+      }
     } else if (order === 'name') {
       ui.count.textContent = plural(terms.length, 'subject');
       let letter = null, group = [];
@@ -196,7 +200,7 @@
     frag.append(el('p', 'si-hint', 'Choose a subject to read what speakers say about it.'));
     const most = terms.slice().sort((a, b) => b.interviews - a.interviews || b.count - a.count).slice(0, 12);
     if (most.length) {
-      frag.append(el('h3', 'h6 text-uppercase text-muted mt-4', 'In the most interviews'));
+      frag.append(el('h3', 'si-welcome-h', 'In the most interviews'));
       const row = el('p', 'si-links');
       most.forEach((term) => {
         const link = el('a', null, term.label);
@@ -210,20 +214,25 @@
   }
 
   function passageItem(o, F, term) {
-    const item = el('li', 'si-passage');
+    const item = el('li', 'passage');
     const quote = el('blockquote');
     const text = el('p');
     if (o[F.found]) text.append(o[F.before] || '', el('mark', null, o[F.match]), o[F.after] || '');
     else text.append(o[F.before] || '');
     quote.append(text);
-    const cite = el('p', 'si-cite');
-    const speaker = String(o[F.speaker] || '').replace(/:$/, '');
-    if (speaker) cite.append(el('span', null, speaker), ' · ');
-    const link = el('a', null, o[F.timestamp] ? 'Open at ' + o[F.timestamp] : 'Open in the interview');
+    // the time sits in the row's margin, as a link into the interview at that moment
+    const link = el('a', 'passage-time', o[F.timestamp] || 'Open');
     link.href = itemHref(o[F.objectid], o[F.line]);
     link.setAttribute('aria-label', (o[F.timestamp] ? 'Open the interview at ' + o[F.timestamp] : 'Open this line in the interview') + ' (' + term.label + ')');
-    cite.append(link);
-    item.append(quote, cite);
+    const body = el('div', 'passage-body');
+    body.append(quote);
+    const speaker = String(o[F.speaker] || '').replace(/:$/, '');
+    if (speaker) {
+      const cite = el('p', 'passage-cite');
+      cite.append(el('span', null, speaker));
+      body.append(cite);
+    }
+    item.append(link, body);
     return item;
   }
 
@@ -252,7 +261,11 @@
     heading.tabIndex = -1;
     frag.append(eyebrow, heading);
     if (term.definition) frag.append(el('p', 'si-definition', term.definition));
-    frag.append(el('p', 'si-summary', plural(term.count, 'passage') + ' in ' + plural(term.interviews, 'interview')));
+    const summary = el('p', 'si-summary', plural(term.count, 'passage') + ' in ' + plural(term.interviews, 'interview') + ' · ');
+    const words = el('a', null, 'Search the full text for "' + term.label + '"');
+    words.href = searchHref(term.label);
+    summary.append(words);
+    frag.append(summary);
 
     if (term.includes && term.includes.length) {
       const row = el('p', 'si-includes');
@@ -294,16 +307,18 @@
     const titleOf = (id) => file.titles[id] || id;
     if (only) frag.append(el('p', 'si-narrowed', 'Showing ' + plural(shown.length, 'passage') + ' that say "' + only + '".'));
     Array.from(groups.entries()).sort((a, b) => b[1].length - a[1].length || sorter.compare(titleOf(a[0]), titleOf(b[0]))).forEach(([id, list]) => {
-      const section = el('section', 'si-interview');
-      const head = el('h4');
+      const section = el('section', 'passage-group');
+      const head = el('header', 'passage-group-head');
+      const h = el('h4');
       const link = el('a', null, titleOf(id));
       link.href = ITEMS + encodeURIComponent(id) + '.html';
-      head.append(link, el('span', 'si-n', plural(list.length, 'passage')));
-      const ul = el('ul', 'list-unstyled');
+      h.append(link);
+      head.append(h, el('span', 'passage-n', plural(list.length, 'passage')));
+      const ul = el('ul', 'passage-list');
       list.slice(0, SHOWN).forEach((o) => ul.append(passageItem(o, F, term)));
       section.append(head, ul);
       if (list.length > SHOWN) {
-        const more = el('button', 'btn btn-sm btn-outline-primary', 'Show all ' + list.length + ' passages');
+        const more = el('button', 'passage-more', 'Show all ' + list.length + ' passages from this interview');
         more.type = 'button';
         more.addEventListener('click', () => {
           const first = ul.children.length;
